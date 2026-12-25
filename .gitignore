@@ -233,3 +233,6 @@ outputs/figures/*
 outputs/predictions/*
 outputs/reports/*
 !outputs/**/.gitkeep
+models/placeholder.keras
+.agents/
+.claude/
