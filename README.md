@@ -1,9 +1,6 @@
-# Facial Emotion Recognition
+# Bald Classification
 
-Nhận diện cảm xúc khuôn mặt bằng Deep Learning trên bộ dữ liệu FER-2013.
-Mô hình nhận ảnh khuôn mặt và phân loại vào 1 trong 7 cảm xúc:
-
-`angry` · `disgusted` · `fearful` · `happy` · `neutral` · `sad` · `surprised`
+Phân loại ảnh người **hói** (`bald`) và **không hói** (`notbald`) bằng Deep Learning.
 
 > **Trạng thái:** đang phát triển. Mới có cấu trúc thư mục, các module trong `src/` chưa được cài đặt.
 
@@ -11,64 +8,60 @@ Mô hình nhận ảnh khuôn mặt và phân loại vào 1 trong 7 cảm xúc:
 
 ## Dữ liệu
 
-### Tải dữ liệu
-
-Ảnh **không** được lưu trong repo này. Tải bộ FER-2013 (dạng thư mục ảnh PNG) từ Kaggle:
-https://www.kaggle.com/datasets/ananthu017/emotion-detection-fer
-
-Giải nén vào `data/` sao cho đúng cấu trúc sau:
+### Cấu trúc
 
 ```
-data/
-├── train/
-│   ├── angry/       im0.png, im1.png, ...
-│   ├── disgusted/
-│   ├── fearful/
-│   ├── happy/
-│   ├── neutral/
-│   ├── sad/
-│   └── surprised/
-└── test/
-    └── (7 thư mục giống train)
+data/raw/
+├── bald/          bald_0001.jpg ... bald_0560.jpg
+├── notbald/       notbald_0001.jpg ... notbald_0554.jpg
+└── metadata.csv   Thông tin từng ảnh
 ```
+
+Tên ảnh đã được chuẩn hoá thành `<nhãn>_<số thứ tự>.<đuôi>`, với đuôi file khớp định dạng thật của ảnh. Tên gốc được lưu trong `metadata.csv`.
+
+| Cột              | Ý nghĩa                                       |
+|------------------|-----------------------------------------------|
+| `filepath`       | Đường dẫn tương đối từ `data/raw/`            |
+| `label`          | `bald` hoặc `notbald`                         |
+| `original_name`  | Tên file gốc khi tải về                       |
+| `format`, `mode` | Định dạng (JPEG/PNG/WEBP/GIF) và chế độ màu    |
+| `width`, `height`| Kích thước ảnh (pixel)                        |
+| `md5`            | Mã băm nội dung, dùng để phát hiện ảnh trùng  |
+| `is_duplicate`   | `1` nếu nội dung ảnh trùng với ảnh khác       |
+| `label_conflict` | `1` nếu ảnh trùng nằm ở cả hai lớp            |
 
 ### Thống kê
 
-Mọi ảnh đều là PNG **48×48, grayscale (1 kênh)**, tổng cộng 35.887 ảnh (~149 MB).
+| Lớp       | Số ảnh |
+|-----------|-------:|
+| bald      |    560 |
+| notbald   |    554 |
+| **Tổng**  | **1.114** |
 
-| Cảm xúc   | Train  | Test  |
-|-----------|-------:|------:|
-| angry     |  3.995 |   958 |
-| disgusted |    436 |   111 |
-| fearful   |  4.097 | 1.024 |
-| happy     |  7.215 | 1.774 |
-| neutral   |  4.965 | 1.233 |
-| sad       |  4.830 | 1.247 |
-| surprised |  3.171 |   831 |
-| **Tổng**  | **28.709** | **7.178** |
+- Ảnh lấy từ nhiều nguồn trên web, kích thước từ 64 px đến hơn 6.000 px (trung vị khoảng 275–500 px).
+- Định dạng: chủ yếu JPEG, có một ít PNG, WEBP và 1 GIF.
+- Chế độ màu: chủ yếu RGB, một số ảnh RGBA, P (bảng màu) và L (xám). **Cần chuyển hết sang RGB** khi nạp.
 
 ### Các vấn đề của dữ liệu
 
-- **Mất cân bằng lớp:** `disgusted` ít hơn `happy` khoảng 16 lần. Cần dùng class weights hoặc oversampling khi train.
-- **Không có tập validation:** cần tách stratified từ tập train.
-- **Ảnh trùng lặp:** có 1.853 ảnh trùng. Trong đó:
-  - 531 nhóm xuất hiện ở cả train và test. Không xử lý thì kết quả test sẽ cao hơn thực tế.
-  - 57 nhóm là cùng một ảnh nhưng khác nhãn.
+- **Chưa chia train/val/test:** cần tách stratified, lưu danh sách vào `data/splits/`.
+- **Nhãn mâu thuẫn:** 7 cặp ảnh giống hệt nhau nhưng một ảnh ở `bald`, một ảnh ở `notbald` (đánh dấu `label_conflict = 1`). Nên xem lại và bỏ hoặc gán lại nhãn.
+- **Trùng trong cùng lớp:** 3 cặp ảnh nằm cùng lớp. Phải để mỗi cặp ở cùng một tập (train, val hoặc test) để tránh rò rỉ dữ liệu.
+- **Dữ liệu ít:** chỉ khoảng 1.100 ảnh, nên dùng transfer learning và tăng cường ảnh (data augmentation).
 
 ---
 
 ## Cấu trúc dự án
 
 ```
-facial-emotion-recognition/
 ├── app/
-│   └── webcam_demo.py        # Demo nhận diện qua webcam
+│   └── demo.py               # Demo: tải ảnh lên, trả về bald / notbald
 ├── configs/
 │   └── config.yaml           # Siêu tham số và đường dẫn
 ├── data/
-│   ├── train/, test/         # Ảnh gốc (tải về, không commit)
-│   ├── splits/               # File CSV chia train/val/test
-│   └── processed/            # Mảng numpy đã tiền xử lý
+│   ├── raw/                  # Ảnh gốc đã đổi tên và metadata.csv
+│   ├── splits/               # train.csv, val.csv, test.csv
+│   └── processed/            # Ảnh đã resize hoặc cache
 ├── models/                   # Checkpoint sau khi train
 ├── notebooks/                # Khám phá dữ liệu (EDA), thử nghiệm
 ├── outputs/
@@ -79,17 +72,16 @@ facial-emotion-recognition/
 ├── scripts/                  # Script chạy nhanh
 ├── src/
 │   ├── data/
-│   │   ├── audit.py          # Tìm ảnh trùng, rò rỉ train/test, nhãn mâu thuẫn
-│   │   ├── split.py          # Tách validation theo tỉ lệ lớp
-│   │   ├── preprocess.py     # Gom ảnh thành mảng numpy
-│   │   ├── dataset.py        # Lớp Dataset để nạp dữ liệu
+│   │   ├── audit.py          # Kiểm tra ảnh trùng và nhãn mâu thuẫn
+│   │   ├── split.py          # Chia train/val/test theo tỉ lệ lớp
+│   │   ├── preprocess.py     # Chuyển sang RGB và resize
+│   │   ├── dataset.py        # Lớp Dataset đọc từ file split
 │   │   └── transforms.py     # Tăng cường và chuẩn hoá ảnh
 │   ├── models/
-│   │   ├── cnn.py            # CNN tự xây cho ảnh 1×48×48
-│   │   └── transfer.py       # Transfer learning (ResNet, ...)
+│   │   ├── cnn.py            # CNN đơn giản làm baseline
+│   │   └── transfer.py       # Transfer learning (ResNet, EfficientNet, ...)
 │   ├── utils/
-│   │   ├── class_weights.py  # Trọng số bù mất cân bằng lớp
-│   │   ├── metrics.py        # Accuracy, F1, ma trận nhầm lẫn
+│   │   ├── metrics.py        # Accuracy, precision, recall, F1
 │   │   └── visualize.py      # Vẽ biểu đồ
 │   ├── train.py
 │   ├── evaluate.py
@@ -105,8 +97,8 @@ facial-emotion-recognition/
 Yêu cầu: Python 3.12
 
 ```bash
-git clone https://github.com/QuangHuy-68/facial-emotion-recognition.git
-cd facial-emotion-recognition
+git clone <url-repo>
+cd <ten-thu-muc>
 
 python -m venv .venv
 # Windows
@@ -121,16 +113,14 @@ pip install -r requirements.txt
 
 ## Sử dụng (dự kiến)
 
-Chạy lần lượt các bước:
-
 ```bash
-# 1. Kiểm tra dữ liệu: tìm ảnh trùng và rò rỉ train/test
+# 1. Kiểm tra dữ liệu
 python -m src.data.audit
 
-# 2. Tách tập validation từ train
+# 2. Chia train/val/test
 python -m src.data.split
 
-# 3. Tiền xử lý thành mảng numpy
+# 3. Tiền xử lý
 python -m src.data.preprocess
 
 # 4. Huấn luyện
@@ -140,10 +130,10 @@ python -m src.train --config configs/config.yaml
 python -m src.evaluate --checkpoint models/best.pt
 
 # 6. Dự đoán một ảnh
-python -m src.predict --image path/to/face.png
+python -m src.predict --image path/to/photo.jpg
 
-# 7. Demo webcam
-python app/webcam_demo.py
+# 7. Chạy demo
+python app/demo.py
 ```
 
 ---
@@ -152,10 +142,10 @@ python app/webcam_demo.py
 
 Sẽ cập nhật sau khi huấn luyện.
 
-| Mô hình | Val accuracy | Test accuracy | Macro F1 |
-|---------|-------------:|--------------:|---------:|
-| CNN     | –            | –             | –        |
-| ResNet  | –            | –             | –        |
+| Mô hình       | Val accuracy | Test accuracy | F1 |
+|---------------|-------------:|--------------:|---:|
+| CNN baseline  | –            | –             | –  |
+| ResNet (TL)   | –            | –             | –  |
 
 ---
 
