@@ -1,7 +1,11 @@
 """Tính các chỉ số đánh giá cho bài toán 2 lớp bald / notbald."""
+import json
+from pathlib import Path
+
 import numpy as np
 from sklearn.metrics import (
     accuracy_score,
+    balanced_accuracy_score,
     classification_report,
     confusion_matrix,
     precision_recall_fscore_support,
@@ -14,7 +18,7 @@ LABELS = list(range(len(CLASSES)))  # [0, 1]
 
 
 def to_pred(y_prob, threshold=0.5):
-    """Xác suất notbald -> nhãn dự đoán (0 = bald, 1 = notbald)."""
+    """P(bald) -> nhãn dự đoán (0 = notbald, 1 = bald)."""
     return (np.asarray(y_prob) >= threshold).astype(np.int64)
 
 
@@ -23,7 +27,7 @@ def compute_metrics(y_true, y_prob, threshold=0.5):
     ROC-AUC và ma trận nhầm lẫn.
 
     y_true: nhãn thật (0 / 1)
-    y_prob: xác suất notbald do model dự đoán
+    y_prob: P(bald) do model dự đoán
     """
     y_true = np.asarray(y_true, dtype=np.int64)
     y_prob = np.asarray(y_prob, dtype=np.float64)
@@ -48,6 +52,8 @@ def compute_metrics(y_true, y_prob, threshold=0.5):
         "n_samples": int(len(y_true)),
         "threshold": float(threshold),
         "accuracy": float(accuracy_score(y_true, y_pred)),
+        # = trung bình recall của các lớp có trong y_true (định nghĩa của sklearn)
+        "balanced_accuracy": float(np.mean(r[s > 0])) if s.sum() else 0.0,
         "macro_precision": float(np.mean(p)),
         "macro_recall": float(np.mean(r)),
         "macro_f1": float(np.mean(f)),
@@ -56,6 +62,52 @@ def compute_metrics(y_true, y_prob, threshold=0.5):
         # hàng = nhãn thật, cột = nhãn dự đoán, theo thứ tự CLASSES
         "confusion_matrix": confusion_matrix(y_true, y_pred, labels=LABELS).tolist(),
     }
+
+
+def find_best_threshold(y_true, y_prob, low=0.05, high=0.95, step=0.01, smooth=0.05):
+    """Chọn ngưỡng theo balanced accuracy trên tập VAL (ý tưởng từ notebook của Tuyền).
+
+    Tập val nhỏ (~120 ảnh) nên điểm theo ngưỡng rất "răng cưa": chọn đúng đỉnh cao
+    nhất dễ bám theo nhiễu. Vì vậy điểm được lấy trung bình trong khoảng +-smooth
+    quanh mỗi ngưỡng rồi mới chọn. Hoà điểm -> chọn ngưỡng gần 0.5 nhất.
+
+    Chỉ được gọi trên tập VAL, không bao giờ trên tập test.
+    Trả về (ngưỡng, balanced accuracy thật tại ngưỡng đó).
+    """
+    y_true = np.asarray(y_true, dtype=np.int64)
+    grid = np.round(np.arange(low, high + step / 2, step), 2)
+    scores = np.array([balanced_accuracy_score(y_true, to_pred(y_prob, t)) for t in grid])
+
+    k = 2 * int(round(smooth / step)) + 1
+    window = np.ones(k)
+    smoothed = np.convolve(scores, window, "same") / np.convolve(np.ones_like(scores), window, "same")
+
+    candidates = np.flatnonzero(np.isclose(smoothed, smoothed.max()))
+    i = candidates[np.argmin(np.abs(grid[candidates] - 0.5))]
+    return float(grid[i]), float(scores[i])
+
+
+def threshold_file(model_path):
+    """File lưu ngưỡng đã chọn trên val, nằm cạnh model.
+    Ví dụ: models/best_model.keras -> models/best_model.threshold.json"""
+    model_path = Path(model_path)
+    return model_path.with_name(f"{model_path.stem}.threshold.json")
+
+
+def save_threshold(model_path, threshold, val_balanced_accuracy):
+    threshold_file(model_path).write_text(json.dumps({
+        "threshold": threshold,
+        "val_balanced_accuracy": round(val_balanced_accuracy, 4),
+        "note": "Tuned on the validation set. Predict bald when P(bald) >= threshold.",
+    }, indent=2), encoding="utf-8")
+
+
+def load_threshold(model_path, default=None):
+    """Ngưỡng đã lưu của model, hoặc default nếu chưa có file."""
+    path = threshold_file(model_path)
+    if not path.exists():
+        return default
+    return float(json.loads(path.read_text(encoding="utf-8"))["threshold"])
 
 
 def report_text(y_true, y_prob, threshold=0.5):

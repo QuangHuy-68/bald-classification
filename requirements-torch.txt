@@ -1,0 +1,10 @@
+# Only needed for:
+#   - notebooks/02_train_resnet18.ipynb (Huế's PyTorch ResNet18)
+#   - python -m src.data.screen        (recompute data/raw/clip_scores.csv with CLIP)
+#   - using models/*.pt in evaluate / benchmark / the app
+# CPU-only PyTorch (smaller download):
+#   pip install -r requirements-torch.txt --extra-index-url https://download.pytorch.org/whl/cpu
+-r requirements.txt
+torch>=2.4
+torchvision>=0.19
+transformers>=4.45

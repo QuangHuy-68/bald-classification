@@ -1,0 +1,24 @@
+{
+  "model": "resnet18",
+  "framework": "pytorch",
+  "model_file": "models\\resnet18.pt",
+  "epochs": 8,
+  "best_epoch": 2,
+  "lr": 0.0001,
+  "batch_size": 32,
+  "threshold": 0.71,
+  "train_minutes": 8.5,
+  "device": "cpu",
+  "val": {
+    "accuracy": 0.9464285714285714,
+    "balanced_accuracy": 0.9469987228607918,
+    "macro_f1": 0.9464114832535885,
+    "roc_auc": 0.9782886334610472
+  },
+  "test": {
+    "accuracy": 0.7857142857142857,
+    "balanced_accuracy": 0.7873563218390804,
+    "macro_f1": 0.7856459330143541,
+    "roc_auc": 0.9074074074074074
+  }
+}

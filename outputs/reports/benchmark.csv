@@ -1,0 +1,6 @@
+model,file,framework,params_M,size_mb,threshold,val_acc,val_bacc,val_f1,val_auc,ms_per_image
+ensemble_cnx_effs_mnv2,ensemble_cnx_effs_mnv2.keras,keras,50.4128,195.1185,0.52,0.9375,0.9384,0.9375,0.9879,178.0075
+mobilenet_v2,mobilenet_v2.keras,keras,2.2593,9.2,0.49,0.9464,0.9457,0.9463,0.9824,28.5002
+resnet18,resnet18.pt,pytorch,11.1775,42.7107,0.71,0.9464,0.947,0.9464,0.9783,36.795
+efficientnet_v2_s,efficientnet_v2_s.keras,keras,20.3326,79.2958,0.51,0.9018,0.9013,0.9016,0.9703,91.1133
+convnext_tiny,convnext_tiny.keras,keras,27.8209,106.6436,0.37,0.9018,0.902,0.9017,0.9639,176.4374

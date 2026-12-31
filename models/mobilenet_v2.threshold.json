@@ -1,0 +1,5 @@
+{
+  "threshold": 0.49,
+  "val_balanced_accuracy": 0.9457,
+  "note": "Tuned on the validation set. Predict bald when P(bald) >= threshold."
+}

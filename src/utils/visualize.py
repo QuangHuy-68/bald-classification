@@ -12,6 +12,7 @@ from sklearn.metrics import roc_curve
 from src.data.dataset import CLASSES, DISPLAY_NAMES
 
 NAMES = [DISPLAY_NAMES[c] for c in CLASSES]
+POS = DISPLAY_NAMES[CLASSES[1]]  # lớp dương: "Bald"
 
 
 def _save(fig, out_path):
@@ -44,7 +45,7 @@ def plot_confusion_matrix(cm, out_path, title="Confusion matrix"):
 
 
 def plot_roc_curve(y_true, y_prob, out_path, roc_auc=None, title="ROC curve"):
-    """Đường ROC, lớp dương là notbald."""
+    """Đường ROC, lớp dương là bald."""
     fpr, tpr, _ = roc_curve(y_true, y_prob)
     fig = Figure(figsize=(4.8, 4.2))
     ax = fig.subplots()
@@ -63,7 +64,7 @@ def plot_roc_curve(y_true, y_prob, out_path, roc_auc=None, title="ROC curve"):
 
 def plot_prob_hist(y_true, y_prob, out_path, threshold=0.5,
                    title="Predicted probability by true class"):
-    """Phân bố xác suất notbald theo nhãn thật: 2 cột càng tách xa càng tốt."""
+    """Phân bố P(bald) theo nhãn thật: 2 cột càng tách xa càng tốt."""
     y_true = np.asarray(y_true)
     y_prob = np.asarray(y_prob)
     fig = Figure(figsize=(5.6, 3.6))
@@ -72,7 +73,7 @@ def plot_prob_hist(y_true, y_prob, out_path, threshold=0.5,
     for idx, name in enumerate(NAMES):
         ax.hist(y_prob[y_true == idx], bins=bins, alpha=0.6, label=f"True: {name}")
     ax.axvline(threshold, color="black", ls="--", lw=1, label=f"Threshold = {threshold}")
-    ax.set_xlabel("P(Not bald)")
+    ax.set_xlabel(f"P({POS})")
     ax.set_ylabel("Number of images")
     ax.set_title(title)
     ax.legend()
@@ -81,7 +82,7 @@ def plot_prob_hist(y_true, y_prob, out_path, threshold=0.5,
 
 def plot_misclassified(images, y_true, y_prob, out_path, threshold=0.5,
                        max_images=16, filenames=None, title="Misclassified images"):
-    """Lưới các ảnh bị đoán sai, sắp xếp theo mức độ tự tin (sai nặng nhất trước).
+    """Lưới các ảnh bị đoán sai, sai nặng nhất trước (xác suất xa ngưỡng nhất).
 
     Trả về None nếu không có ảnh nào sai.
     """
@@ -91,8 +92,7 @@ def plot_misclassified(images, y_true, y_prob, out_path, threshold=0.5,
     wrong = np.flatnonzero(y_pred != y_true)
     if len(wrong) == 0:
         return None
-    confidence = np.where(y_pred[wrong] == 1, y_prob[wrong], 1 - y_prob[wrong])
-    wrong = wrong[np.argsort(-confidence)][:max_images]
+    wrong = wrong[np.argsort(-np.abs(y_prob[wrong] - threshold))][:max_images]
 
     cols = min(4, len(wrong))
     rows = int(np.ceil(len(wrong) / cols))
@@ -101,11 +101,11 @@ def plot_misclassified(images, y_true, y_prob, out_path, threshold=0.5,
     for ax in axes:
         ax.axis("off")
     for ax, i in zip(axes, wrong):
-        conf = y_prob[i] if y_pred[i] == 1 else 1 - y_prob[i]
         ax.imshow(images[i])
-        caption = f"True: {NAMES[y_true[i]]}\nPred: {NAMES[y_pred[i]]} ({conf:.0%})"
+        caption = (f"True: {NAMES[y_true[i]]} | Pred: {NAMES[y_pred[i]]}\n"
+                   f"P({POS}) = {y_prob[i]:.2f}")
         if filenames is not None:
             caption = f"{Path(filenames[i]).name}\n{caption}"
         ax.set_title(caption, fontsize=8, color="crimson")
-    fig.suptitle(title)
+    fig.suptitle(f"{title} (threshold = {threshold:.2f})")
     return _save(fig, out_path)

@@ -6,12 +6,12 @@ import pandas as pd
 import pytest
 from PIL import Image
 
-from src.data.dataset import CLASSES, IMG_SIZE, load_image, load_split
+from src.data.dataset import CLASSES, IMG_SIZE, PAD_COLOR, load_image, load_split
 
 
 def test_class_order_matches_model_output():
-    # Model trả về xác suất notbald, nên notbald phải là index 1
-    assert CLASSES == ("bald", "notbald")
+    # Model trả về P(bald), nên bald phải là index 1
+    assert CLASSES == ("notbald", "bald")
 
 
 @pytest.mark.parametrize("mode", ["RGB", "RGBA", "L", "P"])
@@ -41,6 +41,29 @@ def test_load_image_from_file_object():
     assert tuple(x[0, 0]) == (10, 20, 30)
 
 
+def test_wide_image_is_padded_not_stretched(tmp_path):
+    # Ảnh ngang 200x100 màu đỏ -> ảnh vuông: giữa là ảnh đỏ, trên và dưới là viền xám
+    path = tmp_path / "wide.png"
+    Image.new("RGB", (200, 100), (255, 0, 0)).save(path)
+    x = load_image(path, size=100)
+    assert tuple(x[0, 50]) == PAD_COLOR       # viền trên
+    assert tuple(x[-1, 50]) == PAD_COLOR      # viền dưới
+    assert tuple(x[50, 50]) == (255, 0, 0)    # nội dung ở giữa
+    assert tuple(x[50, 0]) == (255, 0, 0)     # không có viền hai bên
+
+
+def test_exif_rotation_is_applied(tmp_path):
+    # Ảnh ngang 200x100 có EXIF "xoay 90 độ" -> sau khi đọc phải là ảnh dọc,
+    # nên viền nằm ở hai bên trái / phải
+    path = tmp_path / "rotated.jpg"
+    exif = Image.Exif()
+    exif[0x0112] = 6  # Orientation: xoay 90 độ theo chiều kim đồng hồ
+    Image.new("RGB", (200, 100), (0, 0, 255)).save(path, exif=exif)
+    x = load_image(path, size=100)
+    assert tuple(x[50, 0]) == PAD_COLOR
+    assert x[50, 50, 2] > 200 and x[50, 50, 0] < 50
+
+
 def test_load_split(tmp_path):
     for label in CLASSES:
         (tmp_path / label).mkdir()
@@ -53,7 +76,7 @@ def test_load_split(tmp_path):
 
     x, y, df = load_split(csv, raw_dir=tmp_path, size=64)
     assert x.shape == (2, 64, 64, 3)
-    assert y.tolist() == [0, 1]
+    assert y.tolist() == [1, 0]  # bald = 1, notbald = 0
     assert len(df) == 2
 
 

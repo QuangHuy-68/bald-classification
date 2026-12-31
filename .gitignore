@@ -223,16 +223,30 @@ __marimo__/
 .streamlit/secrets.toml
 
 # Data & artifacts
-data/train/
-data/test/
-data/processed/*.npy
+# GitHub rejects files > 100 MB: only the small models are committed.
+# best_model.keras (~195 MB) is shared separately (GitHub Release / Drive).
+models/*.keras
 models/*.pt
-models/*.pth
+!models/mobilenet_v2.keras
+!models/resnet18.pt
+outputs/cache/
 outputs/logs/*
 outputs/figures/*
 outputs/predictions/*
 outputs/reports/*
 !outputs/**/.gitkeep
-models/placeholder.keras
+# EDA figures from notebooks/01_preprocess.ipynb are small and shown in the README
+!outputs/figures/eda_*.png
+# Final results shown in the README
+!outputs/figures/model_comparison.png
+!outputs/figures/benchmark.png
+!outputs/figures/best_model_test_*.png
+!outputs/reports/model_comparison.csv
+!outputs/reports/benchmark.csv
+# File nhỏ mà dashboard (app/app_pages/results.py) cần đọc
+!outputs/reports/best_model_test_metrics.json
+!outputs/reports/train_*.json
+!outputs/reports/train_*_history.csv
+!outputs/predictions/best_model_test_predictions.csv
 .agents/
 .claude/

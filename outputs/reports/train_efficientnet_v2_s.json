@@ -1,0 +1,26 @@
+{
+  "backbone": "efficientnet_v2_s",
+  "model_file": "models\\efficientnet_v2_s.keras",
+  "chosen": "finetune",
+  "unfreeze": 0.15,
+  "lr": 3e-05,
+  "batch_size": 16,
+  "finetune_epochs_run": 7,
+  "params_M": 20.33,
+  "val_after_head": {
+    "val_loss": 0.2213015572297678,
+    "val_auc": 0.9719029374201787,
+    "val_bacc@0.5": 0.8914431673052363
+  },
+  "val_after_finetune": {
+    "val_loss": 0.2208397337632398,
+    "val_auc": 0.9703065134099618,
+    "val_bacc@0.5": 0.9013409961685823
+  },
+  "val_final": {
+    "val_loss": 0.2208397337632398,
+    "val_auc": 0.9703065134099618,
+    "val_bacc@0.5": 0.9013409961685823
+  },
+  "train_minutes": 7.0
+}

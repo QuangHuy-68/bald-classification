@@ -1,0 +1,26 @@
+{
+  "backbone": "convnext_tiny",
+  "model_file": "models\\convnext_tiny.keras",
+  "chosen": "finetune",
+  "unfreeze": 0.15,
+  "lr": 3e-05,
+  "batch_size": 16,
+  "finetune_epochs_run": 12,
+  "params_M": 27.82,
+  "val_after_head": {
+    "val_loss": 0.2593856883647379,
+    "val_auc": 0.960727969348659,
+    "val_bacc@0.5": 0.8946360153256705
+  },
+  "val_after_finetune": {
+    "val_loss": 0.2436352358660876,
+    "val_auc": 0.9639208173690933,
+    "val_bacc@0.5": 0.8767560664112388
+  },
+  "val_final": {
+    "val_loss": 0.2436352358660876,
+    "val_auc": 0.9639208173690933,
+    "val_bacc@0.5": 0.8767560664112388
+  },
+  "train_minutes": 21.7
+}
