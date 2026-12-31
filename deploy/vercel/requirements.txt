@@ -1,0 +1,7 @@
+# Thư viện của function Python trên Vercel: không có TensorFlow (quá 500 MB), dự đoán bằng ONNX.
+fastapi==0.170.8
+python-multipart==0.0.37
+onnxruntime==1.32.0
+numpy==2.5.5
+pillow==13.0.0
+pillow-heif==1.9.0

@@ -4,8 +4,8 @@ import pandas as pd
 
 import pytest
 
-from src.data.split import (deduplicate, group_near_duplicates, group_pairs, hamming_matrix,
-                            not_photo_mask)
+from src.data.split import (LABEL_FIXES, apply_fixes, deduplicate, group_near_duplicates,
+                            group_pairs, hamming_matrix, load_fixes, not_photo_mask)
 
 
 def bits_with_flips(base, flips):
@@ -84,3 +84,65 @@ def test_not_photo_mask_requires_scores_for_every_image():
     meta = pd.DataFrame({"filepath": ["a.jpg", "new.jpg"]})
     with pytest.raises(ValueError, match="chưa có điểm CLIP"):
         not_photo_mask(meta, clip_scores(["a.jpg"], [0.1]))
+
+
+# ---------------------------------------------------------------- sửa nhãn bằng tay
+def make_splits():
+    def part(names, label):
+        return pd.DataFrame({"filepath": [f"{label}/{n}.jpg" for n in names], "label": label,
+                             "original_name": [f"{n}.jpg" for n in names]})
+    return {"train": pd.concat([part(["a", "b"], "bald"), part(["c"], "notbald")]),
+            "val": part(["d"], "notbald"),
+            "test": part(["e"], "bald")}
+
+
+def write_fixes(tmp_path, rows):
+    path = tmp_path / "fixes.csv"
+    pd.DataFrame(rows, columns=["filepath", "action", "new_label", "note"]).to_csv(path, index=False)
+    return path
+
+
+def test_apply_fixes_relabels_and_removes_in_place(tmp_path):
+    fixes = load_fixes(write_fixes(tmp_path, [
+        ("bald/a.jpg", "relabel", "notbald", "full hair"),
+        ("bald/e.jpg", "remove", "", "unclear"),
+    ]))
+    splits, removed, relabeled = apply_fixes(make_splits(), fixes)
+
+    assert splits["train"].set_index("filepath")["label"].to_dict() == {
+        "bald/a.jpg": "notbald", "bald/b.jpg": "bald", "notbald/c.jpg": "notbald"}
+    assert splits["val"]["filepath"].tolist() == ["notbald/d.jpg"]   # không bị đụng tới
+    assert splits["test"].empty                                     # ảnh bị bỏ, không chuyển tập
+    assert removed["filepath"].tolist() == ["bald/e.jpg"]
+    assert removed["reason"].tolist() == ["bad_label"]
+    row = relabeled.iloc[0]
+    assert (row["filepath"], row["old_label"], row["label"], row["split"]) == (
+        "bald/a.jpg", "bald", "notbald", "train")
+
+
+def test_apply_fixes_without_file_changes_nothing():
+    splits, removed, relabeled = apply_fixes(make_splits(), None)
+    assert sum(len(p) for p in splits.values()) == 5
+    assert removed.empty and relabeled.empty
+
+
+def test_apply_fixes_rejects_unknown_images(tmp_path):
+    fixes = load_fixes(write_fixes(tmp_path, [("bald/zzz.jpg", "remove", "", "")]))
+    with pytest.raises(ValueError, match="zzz"):
+        apply_fixes(make_splits(), fixes)
+
+
+@pytest.mark.parametrize("row", [("bald/a.jpg", "delete", "", ""),
+                                 ("bald/a.jpg", "relabel", "Bald", "")])
+def test_load_fixes_rejects_bad_values(tmp_path, row):
+    with pytest.raises(ValueError):
+        load_fixes(write_fixes(tmp_path, [row]))
+
+
+def test_project_fix_file_is_valid():
+    """File thật của dự án: đúng định dạng, mỗi ảnh xuất hiện một lần."""
+    fixes = load_fixes(LABEL_FIXES)
+    if fixes is None:
+        pytest.skip("Không có data/label_fixes.csv")
+    assert set(fixes["action"]) <= {"relabel", "remove"}
+    assert fixes["filepath"].str.match(r"^(bald|notbald)/").all()

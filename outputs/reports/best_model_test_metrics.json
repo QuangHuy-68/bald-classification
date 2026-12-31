@@ -1,34 +1,34 @@
 {
-  "n_samples": 112,
-  "threshold": 0.52,
-  "accuracy": 0.9017857142857143,
-  "balanced_accuracy": 0.9019795657726692,
-  "macro_precision": 0.9015948963317384,
-  "macro_recall": 0.9019795657726692,
-  "macro_f1": 0.901715197447148,
-  "roc_auc": 0.9562579821200511,
+  "n_samples": 111,
+  "threshold": 0.56,
+  "accuracy": 0.9369369369369369,
+  "balanced_accuracy": 0.9372153545868576,
+  "macro_precision": 0.9366471734892787,
+  "macro_recall": 0.9372153545868576,
+  "macro_f1": 0.9368549370174726,
+  "roc_auc": 0.9856864020819779,
   "per_class": {
     "notbald": {
-      "precision": 0.8909090909090909,
-      "recall": 0.9074074074074074,
-      "f1": 0.8990825688073395,
-      "support": 54
+      "precision": 0.9259259259259259,
+      "recall": 0.9433962264150944,
+      "f1": 0.9345794392523364,
+      "support": 53
     },
     "bald": {
-      "precision": 0.9122807017543859,
-      "recall": 0.896551724137931,
-      "f1": 0.9043478260869565,
+      "precision": 0.9473684210526315,
+      "recall": 0.9310344827586207,
+      "f1": 0.9391304347826087,
       "support": 58
     }
   },
   "confusion_matrix": [
     [
-      49,
-      5
+      50,
+      3
     ],
     [
-      6,
-      52
+      4,
+      54
     ]
   ],
   "model": "models\\best_model.keras",

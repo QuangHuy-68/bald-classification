@@ -5,22 +5,22 @@
   "unfreeze": 0.15,
   "lr": 3e-05,
   "batch_size": 16,
-  "finetune_epochs_run": 7,
+  "finetune_epochs_run": 10,
   "params_M": 20.33,
   "val_after_head": {
-    "val_loss": 0.2213015572297678,
-    "val_auc": 0.9719029374201787,
-    "val_bacc@0.5": 0.8914431673052363
+    "val_loss": 0.1863130360080465,
+    "val_auc": 0.9843550446998722,
+    "val_bacc@0.5": 0.9278416347381865
   },
   "val_after_finetune": {
-    "val_loss": 0.2208397337632398,
-    "val_auc": 0.9703065134099618,
-    "val_bacc@0.5": 0.9013409961685823
+    "val_loss": 0.16742027602386006,
+    "val_auc": 0.985632183908046,
+    "val_bacc@0.5": 0.9106002554278416
   },
   "val_final": {
-    "val_loss": 0.2208397337632398,
-    "val_auc": 0.9703065134099618,
-    "val_bacc@0.5": 0.9013409961685823
+    "val_loss": 0.16742027602386006,
+    "val_auc": 0.985632183908046,
+    "val_bacc@0.5": 0.9106002554278416
   },
-  "train_minutes": 7.0
+  "train_minutes": 6.5
 }

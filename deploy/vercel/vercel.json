@@ -1,0 +1,14 @@
+{
+  "functions": {
+    "app.py": {
+      "excludeFiles": "{public/**,__pycache__/**,**/__pycache__/**}",
+      "maxDuration": 120
+    }
+  },
+  "headers": [
+    {
+      "source": "/thumbs/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, immutable" }]
+    }
+  ]
+}

@@ -16,6 +16,10 @@ Cách lọc trùng (phát triển từ notebook của Tuyền):
      data/raw/clip_scores.csv (tính bằng src/data/screen.py). Một ảnh bị đánh dấu thì
      bỏ cả nhóm trùng của nó. Không có file điểm thì bỏ qua bước này.
   5. Chia stratified 70 / 15 / 15 với seed cố định.
+  6. Sửa nhãn theo data/label_fixes.csv (đã xem từng ảnh bằng mắt): đổi nhãn hoặc bỏ ảnh.
+     Bước này chạy SAU khi chia nên ảnh nào vẫn ở tập cũ, không xáo lại train/val/test.
+     Quy ước nhãn: bald = nhìn thấy da đầu qua tóc (hói, cạo, thưa rõ);
+                   notbald = tóc che kín da đầu, kể cả ảnh stock minh hoạ "rụng tóc".
 
 Chạy từ thư mục gốc dự án:
     python -m src.data.split
@@ -23,7 +27,8 @@ Chạy từ thư mục gốc dự án:
 Kết quả trong data/splits/:
     train.csv, val.csv, test.csv   cột filepath, label, original_name
     removed.csv                    ảnh bị bỏ, lý do (not_photo / duplicate /
-                                   label_conflict) và ảnh được giữ thay thế
+                                   label_conflict / bad_label) và ảnh được giữ thay thế
+    relabeled.csv                  ảnh đã đổi nhãn: nhãn cũ, nhãn mới, tập, ghi chú
 """
 import argparse
 from pathlib import Path
@@ -40,6 +45,7 @@ MAX_DISTANCE = 6          # phash 64 bit: chắc chắn là bản sao (giống n
 CANDIDATE_DISTANCE = 12   # phash 64 bit: có thể là bản sao -> kiểm tra thêm bằng dhash
 DHASH_MAX = 58            # dhash 256 bit: xác nhận là bản sao
 OUT_COLS = ["filepath", "label", "original_name"]
+LABEL_FIXES = Path("data/label_fixes.csv")
 
 
 def parse_args():
@@ -52,6 +58,9 @@ def parse_args():
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--no-screen", action="store_true",
                    help="Không lọc ảnh lạc đề / minh hoạ bằng điểm CLIP")
+    p.add_argument("--fixes", default=str(LABEL_FIXES),
+                   help="File sửa nhãn (filepath, action, new_label, note)")
+    p.add_argument("--no-fixes", action="store_true", help="Không áp dụng file sửa nhãn")
     return p.parse_args()
 
 
@@ -175,12 +184,67 @@ def split_train_val_test(kept, val_size=0.15, test_size=0.15, seed=42):
     return {"train": train, "val": val, "test": test}
 
 
-def save_splits(splits, removed, out_dir=SPLITS_DIR):
+def load_fixes(path=LABEL_FIXES):
+    """Đọc file sửa nhãn; không có file -> None."""
+    path = Path(path)
+    if not path.exists():
+        return None
+    fixes = pd.read_csv(path, dtype=str, keep_default_na=False)
+    bad_action = set(fixes["action"]) - {"relabel", "remove"}
+    if bad_action:
+        raise ValueError(f"action không hợp lệ trong {path}: {sorted(bad_action)}")
+    relabel = fixes["action"] == "relabel"
+    bad_label = set(fixes.loc[relabel, "new_label"]) - {"bald", "notbald"}
+    if bad_label:
+        raise ValueError(f"new_label không hợp lệ trong {path}: {sorted(bad_label)}")
+    if fixes["filepath"].duplicated().any():
+        raise ValueError(f"filepath bị lặp trong {path}")
+    return fixes
+
+
+def apply_fixes(splits, fixes):
+    """Đổi nhãn / bỏ ảnh trong từng tập, giữ nguyên ảnh nào thuộc tập nào.
+
+    Trả về (splits mới, ảnh bị bỏ, bảng ảnh đã đổi nhãn). Báo lỗi nếu file sửa nhãn
+    nhắc tới ảnh không có trong tập nào (ví dụ ảnh đã bị lọc vì trùng).
+    """
+    empty = pd.DataFrame(columns=OUT_COLS)
+    if fixes is None or fixes.empty:
+        return splits, empty.assign(reason="", kept=""), empty.assign(
+            old_label="", split="", note="")
+    fixes = fixes.set_index("filepath")
+    found = set().union(*(set(part["filepath"]) for part in splits.values()))
+    unknown = sorted(set(fixes.index) - found)
+    if unknown:
+        raise ValueError(f"Ảnh trong file sửa nhãn không có trong tập nào: {unknown}")
+
+    out, dropped, changed = {}, [], []
+    for name, part in splits.items():
+        action = part["filepath"].map(fixes["action"])
+        drop = action == "remove"
+        dropped.append(part[drop].assign(reason="bad_label", kept=""))
+        part = part[~drop].copy()
+        relabel = part["filepath"].map(fixes["action"]) == "relabel"
+        new = part.loc[relabel, "filepath"].map(fixes["new_label"])
+        changed.append(part.loc[relabel, OUT_COLS].assign(
+            old_label=part.loc[relabel, "label"], split=name,
+            note=part.loc[relabel, "filepath"].map(fixes["note"])))
+        part.loc[relabel, "label"] = new
+        changed[-1]["label"] = new
+        out[name] = part
+    relabeled = pd.concat(changed).sort_values("filepath")
+    return out, pd.concat(dropped), relabeled
+
+
+def save_splits(splits, removed, out_dir=SPLITS_DIR, relabeled=None):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     for name, part in splits.items():
         part.sort_values("filepath")[OUT_COLS].to_csv(out / f"{name}.csv", index=False)
     removed[OUT_COLS + ["reason", "kept"]].to_csv(out / "removed.csv", index=False)
+    if relabeled is not None:
+        relabeled[["filepath", "old_label", "label", "split", "note", "original_name"]].to_csv(
+            out / "relabeled.csv", index=False)
     return out
 
 
@@ -193,11 +257,12 @@ def summary_table(splits):
 
 
 def run(raw_dir=RAW_DIR, metadata=None, out_dir=SPLITS_DIR, val_size=0.15, test_size=0.15,
-        seed=42, screen=True):
+        seed=42, screen=True, fixes=LABEL_FIXES):
     """Toàn bộ quy trình.
 
+    fixes: đường dẫn file sửa nhãn, hoặc None để không sửa.
     Trả về dict gồm meta, bits, pairs, groups (đánh số theo dòng của meta), screened,
-    not_photo (mask), kept, removed, splits.
+    not_photo (mask), kept, removed, relabeled, splits.
     """
     raw_dir = Path(raw_dir)
     meta = pd.read_csv(metadata or raw_dir / "metadata.csv")
@@ -213,16 +278,20 @@ def run(raw_dir=RAW_DIR, metadata=None, out_dir=SPLITS_DIR, val_size=0.15, test_
     removed = removed.sort_values("filepath")
 
     splits = split_train_val_test(kept, val_size, test_size, seed)
-    save_splits(splits, removed, out_dir)
+    splits, bad, relabeled = apply_fixes(splits, load_fixes(fixes) if fixes else None)
+    removed = pd.concat([removed, bad]).sort_values("filepath")
+    kept = pd.concat(splits.values()).sort_values("filepath")
+    save_splits(splits, removed, out_dir, relabeled)
     return dict(meta=meta, bits=bits, pairs=pairs, groups=groups, screened=scores is not None,
-                not_photo=not_photo, kept=kept, removed=removed, splits=splits)
+                not_photo=not_photo, kept=kept, removed=removed, relabeled=relabeled,
+                splits=splits)
 
 
 def main():
     args = parse_args()
     print("Đang tính hash cho các ảnh...")
     r = run(args.raw_dir, args.metadata, args.out_dir, args.val_size, args.test_size, args.seed,
-            screen=not args.no_screen)
+            screen=not args.no_screen, fixes=None if args.no_fixes else args.fixes)
     reasons = r["removed"]["reason"].value_counts()
     n_extra = int((r["pairs"]["rule"] == "phash+dhash").sum())
     if not r["screened"]:
@@ -232,6 +301,8 @@ def main():
     print(f"Bỏ ảnh lạc đề / minh hoạ: {reasons.get('not_photo', 0)}")
     print(f"Bỏ bản sao              : {reasons.get('duplicate', 0)}")
     print(f"Bỏ do nhãn mâu thuẫn    : {reasons.get('label_conflict', 0)}")
+    print(f"Bỏ do ảnh mơ hồ (sửa tay): {reasons.get('bad_label', 0)}")
+    print(f"Đổi nhãn (sửa tay)       : {len(r['relabeled'])}")
     print(f"Còn lại                 : {len(r['kept'])}\n")
     print(summary_table(r["splits"]).to_string())
     print(f"\nĐã lưu vào {args.out_dir}/  (không còn ảnh trùng giữa các tập)")

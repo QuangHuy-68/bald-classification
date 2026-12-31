@@ -1,0 +1,13 @@
+# Chỉ cần để chạy deploy/export_onnx.py (chuyển .keras -> .onnx). Nên cài vào môi trường riêng:
+#   uv venv .venv-export --python 3.12
+#   uv pip install --python .venv-export/Scripts/python.exe -r deploy/requirements-export.txt
+# numpy phải là 2.5.x: numpy 2.6 làm TensorFlow 2.22 lỗi ngay khi import.
+tensorflow==2.22.1
+keras==3.16.0
+numpy==2.5.5
+tf2onnx==1.18.0
+onnx==1.24.0
+onnxruntime==1.32.0
+pandas>=2.2
+pillow>=10.0
+pillow-heif>=0.18

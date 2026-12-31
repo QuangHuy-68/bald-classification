@@ -55,7 +55,11 @@ st.write("Upload a photo of a person's head to predict whether they are **bald**
 
 uploaded = st.file_uploader("Choose an image", type=UPLOAD_TYPES)
 if uploaded is None:
-    st.info("Tip: use a clear photo where the top of the head is visible.")
+    st.info(
+        "Best: the top of the head fills most of the photo, in good light. A front-facing "
+        "selfie of someone with short dark hair is the model's weak spot (see below).",
+        title="Which photos work",
+    )
     st.stop()
 
 try:
@@ -92,8 +96,11 @@ with col_res:
 
 st.divider()
 st.caption(
-    "Limitations: the model was trained on about 750 unique web photos. It may be less "
-    "reliable for unusual angles, hats or head coverings, low-quality photos, or partial hair "
-    "loss. This is a class project, not a medical diagnosis. "
+    "Limitations: the model was trained on about 500 web photos (about 740 with validation and "
+    "test). Many of its bald photos show men with short dark hair and a thinning hairline, and "
+    "few show such men with a full head of hair, so a front-facing selfie of someone with short "
+    "dark hair can come out Bald. Crop to the top of the head, or take the photo from above. "
+    "It is also less reliable for hats or head coverings and low-quality photos. "
+    "This is a class project, not a medical diagnosis. "
     "See **Model results** for how well each model does on unseen photos."
 )
