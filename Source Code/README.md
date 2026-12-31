@@ -337,8 +337,8 @@ Model phải tuân theo quy ước sau, nếu không code đánh giá và app s�
 Yêu cầu: Python 3.12
 
 ```bash
-git clone https://github.com/QuangHuy-68/facial-emotion-recognition.git
-cd "facial-emotion-recognition/Source Code"
+git clone https://github.com/QuangHuy-68/bald-classification.git
+cd "bald-classification/Source Code"
 
 python -m venv .venv
 # Windows (PowerShell)
@@ -353,9 +353,9 @@ pip install -r requirements-torch.txt --extra-index-url https://download.pytorch
 
 ### Lấy file model
 
-GitHub không nhận file lớn hơn 100 MB. Repo chỉ chứa `mobilenet_v2.keras` (9 MB), `resnet18.pt` (43 MB) và các file ngưỡng. Để có `best_model.keras` (195 MB), chọn một trong hai cách:
-- Tải file từ mục **Releases** của repo, đặt vào `models/`.
-- Hoặc tự tạo lại: chạy `notebooks/03_train_keras.ipynb` (khoảng 35 phút trên CPU), rồi `notebooks/04_evaluate.ipynb`.
+GitHub không nhận file lớn hơn 100 MB. Repo chỉ chứa `mobilenet_v2.keras` (9 MB), `resnet18.pt` (43 MB) và các file ngưỡng. File `best_model.keras` (195 MB) không có trong repo:
+- Bản ONNX của model này (dùng cho web demo) có trên [Hugging Face](https://huggingface.co/quanghuy68/bald-or-not-model).
+- Để có file `.keras`, tự tạo lại: chạy `notebooks/03_train_keras.ipynb` (khoảng 35 phút trên CPU), rồi `notebooks/04_evaluate.ipynb`.
 
 Nếu không có `best_model.*`, app dùng model đầu tiên tìm thấy trong `models/`.
 
