@@ -4,6 +4,13 @@ Phân loại ảnh người **hói** (`bald`) và **không hói** (`notbald`) b�
 
 > Đây là đồ án môn học, không phải công cụ chẩn đoán y khoa.
 
+| | |
+|---|---|
+| **Web demo** | https://bald-or-not.vercel.app |
+| **Báo cáo** | [Report/Bald_or_Not_Project_Report.pdf](../Report/Bald_or_Not_Project_Report.pdf) ([bản Word](../Report/Bald_or_Not_Project_Report.docx)) |
+| **Model (ONNX)** | https://huggingface.co/quanghuy68/bald-or-not-model |
+| **Môn học** | Deep Learning (IT157IU) |
+
 ---
 
 ## Quy trình
@@ -331,7 +338,7 @@ Yêu cầu: Python 3.12
 
 ```bash
 git clone https://github.com/QuangHuy-68/facial-emotion-recognition.git
-cd facial-emotion-recognition
+cd "facial-emotion-recognition/Source Code"
 
 python -m venv .venv
 # Windows (PowerShell)
