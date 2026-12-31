@@ -89,7 +89,7 @@ def test_missing_files_return_none(tmp_path):
 def test_report_loaders(tmp_path):
     out, splits = make_outputs(tmp_path)
     bench = reports.load_benchmark(out)
-    assert bench["name"].tolist() == ["Ensemble (3 models)", "MobileNetV2"]
+    assert bench["name"].tolist() == ["Ensemble of 3 models", "MobileNetV2"]
     assert bench["rank"].tolist() == [1, 2]
     assert reports.load_comparison(out)["backbone"].iloc[0] == "convnext_tiny"  # sắp theo cv_auc
     assert reports.trained_models(out) == ["mobilenet_v2"]
@@ -100,6 +100,11 @@ def test_report_loaders(tmp_path):
     assert s["splits"]["Bald"].tolist() == [4, 2, 2]
     assert dict(zip(s["reasons"]["reason"], s["reasons"]["images"])) == {
         "Duplicate": 2, "Not a photo (CLIP)": 1}
+    assert s["relabeled"] == 0
+
+    pd.DataFrame({"filepath": ["bald/x.jpg"], "old_label": ["bald"], "label": ["notbald"]}).to_csv(
+        splits / "relabeled.csv", index=False)
+    assert reports.data_summary(splits)["relabeled"] == 1
 
 
 def test_test_set_helpers(tmp_path):

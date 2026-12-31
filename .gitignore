@@ -250,3 +250,9 @@ outputs/reports/*
 !outputs/predictions/best_model_test_predictions.csv
 .agents/
 .claude/
+
+# Deploy: file ONNX lớn (deploy/export_onnx.py) và thư mục upload lên Vercel (deploy/build_vercel.py)
+deploy/onnx/
+deploy/vercel_build/
+.venv-export/
+.venv-export-torch/

@@ -1,0 +1,26 @@
+filepath,action,new_label,note
+bald/bald_0003.jpg,relabel,notbald,older man with full white hair
+bald/bald_0029.jpg,relabel,notbald,woman with short full hair
+bald/bald_0144.jpg,relabel,notbald,hair-loss stock photo but the hair looks full
+bald/bald_0355.jpg,relabel,notbald,long full hair seen from behind
+bald/bald_0390.jpg,relabel,notbald,woman with full curly hair
+bald/bald_0394.jpg,relabel,notbald,hair-loss stock photo but the hair looks full
+bald/bald_0556.jpg,relabel,notbald,hair-loss stock photo but the hair looks full
+bald/bald_0559.jpg,relabel,notbald,young man with thick hair
+notbald/notbald_0134.jpg,relabel,bald,shaved scalp with a drawn hairline
+notbald/notbald_0167.jpg,relabel,bald,completely bald woman
+notbald/notbald_0206.png,relabel,bald,two scalp close-ups with visible thinning
+notbald/notbald_0217.jpg,relabel,bald,crown close-up with visible thinning
+notbald/notbald_0239.jpg,relabel,bald,crown close-up with visible thinning
+notbald/notbald_0259.jpg,relabel,bald,crown close-up with visible thinning
+notbald/notbald_0266.jpg,relabel,bald,grey crown with visible thinning
+notbald/notbald_0411.jpg,relabel,bald,receding hairline with visible scalp
+notbald/notbald_0554.jpg,relabel,bald,scalp close-up with visible thinning
+bald/bald_0012.jpg,remove,,side view; the top of the head is not visible
+bald/bald_0140.jpg,remove,,diagram collage of four scalp patterns
+bald/bald_0142.jpg,remove,,the top of the head is not visible
+bald/bald_0146.jpg,remove,,two men: one bald and one not
+notbald/notbald_0177.jpg,remove,,parting close-up; unclear whether it is thinning
+notbald/notbald_0234.jpg,remove,,hairline close-up; unclear whether it is thinning
+notbald/notbald_0246.jpg,remove,,hairline close-up; unclear whether it is thinning
+notbald/notbald_0425.jpg,remove,,receding hairline close-up; unclear whether it is thinning

@@ -13,7 +13,7 @@ from sklearn.metrics import roc_curve
 from src.data.dataset import CLASSES, DISPLAY_NAMES
 
 MODEL_NAMES = {
-    "ensemble_cnx_effs_mnv2": "Ensemble (3 models)",
+    "ensemble_cnx_effs_mnv2": "Ensemble of 3 models",
     "best_model": "Best model",
     "mobilenet_v2": "MobileNetV2",
     "resnet18": "ResNet18",
@@ -27,6 +27,7 @@ REMOVAL_REASONS = {
     "duplicate": "Duplicate",
     "label_conflict": "Label conflict",
     "not_photo": "Not a photo (CLIP)",
+    "bad_label": "Unclear (checked by hand)",
 }
 SPLITS = ["train", "val", "test"]
 
@@ -166,6 +167,7 @@ def data_summary(splits_dir="data/splits"):
     reasons["reason"] = reasons["reason"].map(lambda r: REMOVAL_REASONS.get(r, r))
     kept = int(sum(len(f) for f in frames.values()))
     n_removed = int(reasons["images"].sum())
+    relabeled = read_csv(splits_dir / "relabeled.csv")
     return {
         "splits": counts,
         "reasons": reasons,
@@ -174,4 +176,5 @@ def data_summary(splits_dir="data/splits"):
         "raw": kept + n_removed,
         "frames": frames,
         "removed_rows": removed,
+        "relabeled": 0 if relabeled is None else len(relabeled),
     }

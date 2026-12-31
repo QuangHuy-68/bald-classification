@@ -16,7 +16,6 @@ Quy ước với model (models/*.keras):
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 from PIL import Image, ImageOps
 
 try:  # đọc được ảnh .heic / .heif chụp từ iPhone
@@ -75,6 +74,8 @@ def load_split(csv_path, raw_dir=RAW_DIR, size=IMG_SIZE):
       y : int,   shape (N,)   0 = notbald, 1 = bald
       df: bảng của file CSV (có cột filepath, label)
     """
+    import pandas as pd  # chỉ cần ở đây; bản deploy (chỉ dự đoán) không phải cài pandas
+
     df = pd.read_csv(csv_path)
     unknown = set(df["label"]) - set(CLASSES)
     if unknown:

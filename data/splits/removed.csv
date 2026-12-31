@@ -1,9 +1,13 @@
 filepath,label,original_name,reason,kept
 bald/bald_0011.jpg,bald,3-716b11cee3d09ec3f427fb4b8b33d158c073bba7210d2c71e5265646c569da88.jpg,not_photo,
+bald/bald_0012.jpg,bald,360_F_153861075_aarPivcEuYDjRIPj8RSIRETu7h7oQEir.jpg,bad_label,
 bald/bald_0023.jpg,bald,7fa862ea002b0d9ea821c553d721685f.jpg,not_photo,
 bald/bald_0049.jpg,bald,asian-male-head-with-hair-loss-closeup-M1915C.jpg,label_conflict,
 bald/bald_0050.jpg,bald,asian-male-head-with-hair-loss-stock-photo_csp54319121.jpg,label_conflict,
 bald/bald_0092.jpg,bald,ding-closeup-men-s-bald-cheking-his-hairline-back-male-has-problem-143794402.jpg,duplicate,bald/bald_0073.jpg
+bald/bald_0140.jpg,bald,fmed-08-649392-g001.jpg,bad_label,
+bald/bald_0142.jpg,bald,gandpa-toned-e517f782e9a2abc99ff9986c7186875902bb1806-s1100-c50.jpg,bad_label,
+bald/bald_0146.jpg,bald,hair-loss-more-evident-in-asian-men-previously-with-the-lowest-incidence.jpg,bad_label,
 bald/bald_0154.jpg,bald,image.jpeg,duplicate,bald/bald_0076.jpg
 bald/bald_0156.jpg,bald,image11.jpeg,duplicate,bald/bald_0276.jpg
 bald/bald_0157.jpg,bald,image12.jpeg,label_conflict,
@@ -181,6 +185,7 @@ notbald/notbald_0100.jpg,notbald,Hair_colors.jpg,not_photo,
 notbald/notbald_0124.jpg,notbald,Style-Asian-Male-Hair-Step-21-Version-2.jpg,not_photo,
 notbald/notbald_0144.jpg,notbald,best-hair-growth-products-for-kids-1024x576.jpg,not_photo,
 notbald/notbald_0169.jpg,notbald,e-hair-head-part-human-man-open-thin-hair-area-on-back-top-circle-1272066319.jpg,label_conflict,
+notbald/notbald_0177.jpg,notbald,female-pattern-hair-loss.jpg,bad_label,
 notbald/notbald_0185.jpg,notbald,gettyimages-1273871890_sq.jpg,not_photo,
 notbald/notbald_0196.png,notbald,hair01.png,not_photo,
 notbald/notbald_0210.jpg,notbald,i-cut-hair-and-in-2017-i-helped-men-look-less-fas-2-31932-1512761324-0_big.jpg,not_photo,
@@ -204,6 +209,7 @@ notbald/notbald_0230.jpg,notbald,images13.jpg,duplicate,notbald/notbald_0522.jpg
 notbald/notbald_0231.jpg,notbald,images14.jpg,label_conflict,
 notbald/notbald_0232.jpg,notbald,images16.jpg,duplicate,notbald/notbald_0530.jpg
 notbald/notbald_0233.jpg,notbald,images17.jpg,duplicate,notbald/notbald_0528.jpg
+notbald/notbald_0234.jpg,notbald,images18.jpg,bad_label,
 notbald/notbald_0235.jpg,notbald,images19.jpg,duplicate,notbald/notbald_0533.jpg
 notbald/notbald_0236.jpg,notbald,images21.jpg,duplicate,notbald/notbald_0530.jpg
 notbald/notbald_0237.jpg,notbald,images22.jpg,duplicate,notbald/notbald_0412.jpg
@@ -213,6 +219,7 @@ notbald/notbald_0242.jpg,notbald,images27.jpg,duplicate,notbald/notbald_0281.jpg
 notbald/notbald_0243.jpg,notbald,images28.jpg,duplicate,notbald/notbald_0534.jpg
 notbald/notbald_0244.jpg,notbald,images29.jpg,duplicate,notbald/notbald_0164.jpg
 notbald/notbald_0245.jpg,notbald,images30.jpg,duplicate,notbald/notbald_0532.jpg
+notbald/notbald_0246.jpg,notbald,images4.jpg,bad_label,
 notbald/notbald_0247.jpg,notbald,images6.jpg,duplicate,notbald/notbald_0519.jpg
 notbald/notbald_0249.jpg,notbald,images8.jpg,duplicate,notbald/notbald_0524.jpg
 notbald/notbald_0267.jpg,notbald,le-pattern-hair-loss-and-bald-forehead-in-southeast-asian-chinese-1724770396.jpg,label_conflict,
@@ -298,6 +305,7 @@ notbald/notbald_0397.jpg,notbald,menhair114.jpg,duplicate,notbald/notbald_0547.j
 notbald/notbald_0400.jpg,notbald,menhair117.jpg,duplicate,notbald/notbald_0165.jpg
 notbald/notbald_0404.jpg,notbald,menhair121.jpg,duplicate,notbald/notbald_0013.jpg
 notbald/notbald_0413.jpg,notbald,ortrait-male-hair-head-part-human-man-open-thin-hair-area-back-top-135891893.jpg,label_conflict,
+notbald/notbald_0425.jpg,notbald,rehead-hormone-adult-can-make-her-hair-fall-down-and-she-can-bald-1038532798.jpg,bad_label,
 notbald/notbald_0432.jpg,notbald,sithuimages10.jpeg,duplicate,notbald/notbald_0538.jpg
 notbald/notbald_0433.jpg,notbald,sithuimages11.jpeg,duplicate,notbald/notbald_0082.jpg
 notbald/notbald_0434.jpg,notbald,sithuimages12.jpeg,duplicate,notbald/notbald_0057.jpg

@@ -27,7 +27,8 @@ with st.container(horizontal=True):
     st.metric("Raw photos", summary["raw"], border=True,
               help="Photos in the Kaggle download, before cleaning.")
     st.metric("Removed", summary["removed"], border=True,
-              help="Duplicates, groups with conflicting labels, and drawings or unrelated pictures.")
+              help="Duplicates, groups with conflicting labels, drawings or unrelated pictures, "
+                   "and photos whose answer cannot be seen.")
     st.metric("Kept", summary["kept"], border=True,
               help="Unique photos used for training, validation and testing.")
     st.metric("Bald share", f"{n_bald / summary['kept']:.0%}", border=True,
@@ -58,8 +59,15 @@ with left.card("Why photos were removed", icon=":material/cleaning_services:",
         "- **Label conflict**: copies of one photo labelled both bald and not bald. "
         "The whole group is dropped.\n"
         "- **Not a photo (CLIP)**: drawings, infographics, collages or unrelated pictures, "
-        "found with the CLIP model."
+        "found with the CLIP model.\n"
+        "- **Unclear (checked by hand)**: photos where the answer cannot be seen, such as a "
+        "side view that hides the top of the head."
     )
+    if summary["relabeled"]:
+        st.caption(
+            f"Another {summary['relabeled']} photos had the wrong label and were corrected by hand "
+            "(listed in data/label_fixes.csv). Bald means the scalp shows through the hair."
+        )
 
 with right.card("Train / validation / test split", icon=":material/call_split:",
                 caption="Stratified 70 / 15 / 15, seed 42"):

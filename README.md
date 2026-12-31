@@ -21,7 +21,8 @@ data/splits/train.csv · val.csv · test.csv · removed.csv   + outputs/figures/
 models/best_model.keras + *.threshold.json                 + outputs/reports · predictions · figures
    │
    ▼  4. app/app.py  (Huy)
-App Streamlit 3 trang: Predict (dùng được cả .keras và .pt) · Model results · Dataset
+Web dashboard (src/api.py + web/): Try a photo, Results, Dataset
+App Streamlit (app/app.py): cùng 3 trang, bản đơn giản hơn
 ```
 
 | Bước | Đầu vào | Đầu ra | Định dạng |
@@ -46,11 +47,13 @@ data/
 │   ├── notbald/         notbald_0001.jpg ... notbald_0554.jpg
 │   ├── metadata.csv     Định dạng, kích thước, md5 của từng ảnh
 │   └── clip_scores.csv  Điểm CLIP: ảnh chụp tóc thật / lạc đề / ảnh minh hoạ
+├── label_fixes.csv      Sửa nhãn bằng tay: đổi nhãn hoặc bỏ ảnh, kèm lý do
 └── splits/
-    ├── train.csv        520 ảnh
+    ├── train.csv        513 ảnh
     ├── val.csv          112 ảnh
-    ├── test.csv         112 ảnh
-    └── removed.csv      370 ảnh bị loại và lý do
+    ├── test.csv         111 ảnh
+    ├── removed.csv      378 ảnh bị loại và lý do
+    └── relabeled.csv    17 ảnh đã đổi nhãn: nhãn cũ, nhãn mới, tập, lý do
 ```
 
 Tên ảnh đã được chuẩn hoá thành `<nhãn>_<số thứ tự>.<đuôi>`, đuôi file khớp định dạng thật của ảnh. Tên gốc lưu trong cột `original_name`.
@@ -67,6 +70,7 @@ Bộ dữ liệu lấy từ web nên có **rất nhiều ảnh gần trùng**: c
 4. **Lọc bằng CLIP** (của Huế): bỏ ảnh có xác suất *lạc đề* hoặc *ảnh minh hoạ* ≥ 0.90. Nếu một ảnh bị đánh dấu thì bỏ cả nhóm trùng của nó. CLIP cần PyTorch nên điểm chỉ tính một lần (`python -m src.data.screen`) và lưu vào `data/raw/clip_scores.csv`.
 5. Nhóm có **cả hai nhãn**: bỏ toàn bộ, vì không biết nhãn nào đúng. Nhóm chỉ có một nhãn: giữ **ảnh có độ phân giải lớn nhất**.
 6. Chia **stratified 70 / 15 / 15** với seed 42.
+7. **Sửa nhãn bằng tay** theo `data/label_fixes.csv`: 17 ảnh đổi nhãn, 8 ảnh mơ hồ bị bỏ (lý do `bad_label`). Bước này chạy *sau* khi chia nên mỗi ảnh vẫn ở tập cũ, không xáo lại train / val / test. Xem phần [Sửa nhãn](#sửa-nhãn) bên dưới.
 
 | Bước                                | Số ảnh |
 |-------------------------------------|-------:|
@@ -74,15 +78,30 @@ Bộ dữ liệu lấy từ web nên có **rất nhiều ảnh gần trùng**: c
 | Bỏ ảnh lạc đề / minh hoạ (CLIP)     | −25    |
 | Bỏ bản sao gần trùng                | −316   |
 | Bỏ do nhãn mâu thuẫn                | −29    |
-| **Còn lại**                         | **744** |
+| Bỏ ảnh mơ hồ (sửa tay)              | −8     |
+| **Còn lại**                         | **736** |
 
 | Tập   | bald | notbald | Tổng |
 |-------|-----:|--------:|-----:|
-| train |  272 |     248 |  520 |
+| train |  269 |     244 |  513 |
 | val   |   58 |      54 |  112 |
-| test  |   58 |      54 |  112 |
+| test  |   58 |      53 |  111 |
 
 Notebook `notebooks/01_preprocess.ipynb` chạy toàn bộ bước trên và giải thích bằng hình (ảnh trùng tìm được, nhóm mâu thuẫn nhãn, ảnh bị CLIP loại, phân bố khoảng cách hash, ảnh trước / sau tiền xử lý). Chạy notebook hay chạy `python -m src.data.split` đều ra cùng một bộ CSV.
+
+### Sửa nhãn
+
+Quy ước nhãn: **bald** = nhìn thấy da đầu qua tóc (hói, cạo trọc, tóc thưa rõ); **notbald** = tóc che kín da đầu, *kể cả* ảnh stock minh hoạ "rụng tóc" mà tóc trông vẫn dày.
+
+Cách tìm ảnh nghi sai nhãn: lấy đặc trưng của 3 backbone (ConvNeXt-Tiny, EfficientNetV2-S, MobileNetV2), train logistic regression 10-fold để mỗi ảnh được chấm bởi model *chưa từng thấy nó*, rồi xem bằng mắt 48 ảnh mà model phản đối nhãn mạnh nhất (xác suất nhãn ngược lại > 0.7). Mỗi ảnh được quyết định riêng:
+
+- **Đổi nhãn (17)**: ví dụ phụ nữ tóc xoăn dày, nam thanh niên tóc dày nằm trong `bald`; ảnh cận đỉnh đầu thưa rõ, phụ nữ đầu trọc nằm trong `notbald`.
+- **Bỏ (8)**: không nhìn thấy đỉnh đầu, ảnh ghép sơ đồ, hai người trong một ảnh, ảnh cận đường chân tóc không rõ có thưa hay không.
+- **Giữ nguyên (còn lại)**: model sai, nhãn đúng.
+
+Muốn sửa thêm thì thêm dòng vào `data/label_fixes.csv` (`filepath, action, new_label, note`, với `action` là `relabel` hoặc `remove`), rồi chạy lại `python -m src.data.split` và train lại. `python -m src.data.split --no-fixes` cho lại bộ chia cũ.
+
+> **Lưu ý khi so sánh kết quả:** ảnh được chọn để xem lại là ảnh *model đoán ngược nhãn*, nên sửa nhãn tập test có xu hướng làm điểm test đẹp hơn. Vì vậy phần Kết quả báo cáo cả điểm trên nhãn cũ lẫn nhãn đã sửa.
 
 ### Tiền xử lý ảnh
 
@@ -96,9 +115,9 @@ Tăng cường ảnh (lật, xoay, phóng to, độ sáng, độ tương phản)
 
 ### Hạn chế của dữ liệu
 
-- **Ít ảnh:** chỉ còn 744 ảnh sau khi làm sạch, nên phải dùng transfer learning.
-- **Nhãn mơ hồ:** nhiều ảnh `notbald` là ảnh cận da đầu tóc thưa, khó phân biệt với `bald`.
-- **Có ảnh dán sai nhãn**, ví dụ phụ nữ tóc dài hoặc người tóc dày nằm trong lớp `bald`.
+- **Ít ảnh:** chỉ còn 736 ảnh sau khi làm sạch, nên phải dùng transfer learning.
+- **`bald` thật ra là "rụng tóc":** phần lớn ảnh `bald` là ảnh tóc thưa, hói trán, ảnh trước / sau cấy tóc, trong đó có nhiều nam giới châu Á tóc ngắn màu đen. Lớp `notbald` lại chủ yếu là tóc dài / xoăn, phụ nữ và trẻ em. Model vì thế học được lối tắt *"tóc ngắn màu tối + thấy trán → bald"*: ảnh selfie chụp thẳng mặt của một nam sinh tóc ngắn dày bị đoán `bald` (P = 0.74–0.85). Cắt ảnh chỉ còn đầu + mặt thì P giảm. Ảnh thẳng mặt nói chung *không* phải vấn đề (94,7% đúng trên 38 ảnh thẳng mặt ở val + test); vấn đề là kiểu người này ít có trong lớp `notbald`. Cách sửa tận gốc là thêm ảnh nam tóc ngắn dày chụp thẳng mặt vào `notbald`.
+- **Nhãn mơ hồ:** nhiều ảnh cận da đầu tóc thưa nằm ở ranh giới `bald` / `notbald`. 17 ảnh sai nhãn rõ đã được sửa (xem [Sửa nhãn](#sửa-nhãn)), nhưng chắc chắn vẫn còn ảnh sai mà model không phát hiện.
 - Ảnh có nhiều góc chụp khác nhau (đỉnh đầu, trán, sau gáy, chân dung) và có watermark.
 
 ---
@@ -122,14 +141,16 @@ Dùng `src/models/compare.py`. Cách làm:
 
 | Backbone | Tham số | CV AUC | CV bal. acc |
 |----------|--------:|-------:|------------:|
-| ConvNeXt-Tiny | 27.8M | **0.952** ± 0.012 | **0.880** |
-| EfficientNetV2-S | 20.3M | 0.949 ± 0.014 | 0.871 |
-| DenseNet121 | 7.0M | 0.943 ± 0.014 | 0.857 |
-| MobileNetV2 | 2.3M | 0.941 ± 0.019 | 0.868 |
-| EfficientNetV2-B0 | 5.9M | 0.934 ± 0.021 | 0.852 |
-| ResNet50V2 | 23.6M | 0.931 ± 0.016 | 0.842 |
+| ConvNeXt-Tiny | 27.8M | **0.973** ± 0.013 | 0.903 |
+| EfficientNetV2-S | 20.3M | **0.973** ± 0.009 | **0.909** |
+| DenseNet121 | 7.0M | 0.965 ± 0.015 | 0.890 |
+| MobileNetV2 | 2.3M | 0.965 ± 0.015 | 0.906 |
+| EfficientNetV2-B0 | 5.9M | 0.964 ± 0.014 | 0.889 |
+| ResNet50V2 | 23.6M | 0.949 ± 0.025 | 0.872 |
 
-Chênh lệch giữa các backbone chỉ cỡ một độ lệch chuẩn. Gộp đặc trưng của ConvNeXt-Tiny + EfficientNetV2-S + MobileNetV2 cho CV AUC **0.960**, cao hơn mọi backbone đơn lẻ. Vì vậy 3 backbone này được train rồi gộp lại.
+Chênh lệch giữa các backbone chỉ cỡ một độ lệch chuẩn. Trước khi sửa nhãn, gộp đặc trưng của ConvNeXt-Tiny + EfficientNetV2-S + MobileNetV2 cho CV AUC **0.960**, cao hơn mọi backbone đơn lẻ lúc đó (cao nhất 0.952). Vì vậy 3 backbone này được train rồi gộp lại.
+
+Sau khi [sửa nhãn](#sửa-nhãn), CV AUC của mọi backbone tăng khoảng 0.02 (ConvNeXt-Tiny 0.952 → 0.973). **Đừng coi đó là model tốt hơn**: ảnh được chọn để sửa chính là ảnh mà đặc trưng của các backbone này "phản đối" nhãn, nên sửa xong thì cross-validation trên cùng loại đặc trưng đó tất nhiên đẹp hơn. So sánh công bằng nằm ở phần [Trước và sau khi sửa nhãn](#trước-và-sau-khi-sửa-nhãn).
 
 Trước khi có bộ lọc CLIP, CV AUC của mọi backbone đều thấp hơn (ConvNeXt-Tiny 0.946, MobileNetV2 0.935). Tuy vậy, hai lần đo chấm trên hai tập ảnh khác nhau, nên mức tăng này gồm cả việc model học tốt hơn lẫn việc tập ảnh sạch hơn thì dễ chấm điểm hơn.
 
@@ -143,10 +164,10 @@ Script giữ lại phiên bản có val loss thấp hơn. ResNet18 được trai
 
 | Model | Framework | Phiên bản giữ lại | Val AUC | Thời gian (CPU) |
 |-------|-----------|-------------------|--------:|----------------:|
-| MobileNetV2 | Keras | fine-tune 30% lớp cuối, 19 epoch | 0.982 | 3 phút |
-| EfficientNetV2-S | Keras | fine-tune 15% lớp cuối, 7 epoch | 0.970 | 7 phút |
-| ConvNeXt-Tiny | Keras | fine-tune 15% lớp cuối, 12 epoch | 0.964 | 22 phút |
-| ResNet18 | PyTorch | epoch 2 / 8 | 0.978 | 9 phút |
+| MobileNetV2 | Keras | fine-tune 30% lớp cuối, 8 epoch | 0.974 | 2 phút |
+| EfficientNetV2-S | Keras | fine-tune 15% lớp cuối, 10 epoch | 0.986 | 7 phút |
+| ConvNeXt-Tiny | Keras | fine-tune 15% lớp cuối, 9 epoch | 0.966 | 16 phút |
+| ResNet18 | PyTorch | epoch 5 / 8 | 0.982 | 5 phút |
 
 ### 3. Gộp model và chọn model
 
@@ -167,49 +188,65 @@ Script giữ lại phiên bản có val loss thấp hơn. ResNet18 được trai
 
 ### Model cuối cùng: `best_model.keras` = ensemble ConvNeXt-Tiny + EfficientNetV2-S + MobileNetV2
 
-Đánh giá trên **tập test** (112 ảnh) với ngưỡng 0.52 chọn trên val:
+Đánh giá trên **tập test** (111 ảnh, nhãn đã sửa) với ngưỡng 0.56 chọn trên val:
 
 | Accuracy | Balanced acc | Macro F1 | ROC-AUC |
 |---------:|-------------:|---------:|--------:|
-| **0.902** | **0.902** | **0.902** | **0.956** |
+| **0.937** | **0.937** | **0.937** | **0.986** |
 
 | | Precision | Recall | Ảnh |
 |---|---:|---:|---:|
-| notbald | 0.891 | 0.907 | 54 |
-| bald | 0.912 | 0.897 | 58 |
+| notbald | 0.926 | 0.943 | 53 |
+| bald | 0.947 | 0.931 | 58 |
+
+### Trước và sau khi sửa nhãn
+
+Model cũ (train trên nhãn gốc) và model mới (train lại trên nhãn đã sửa), chấm trên **cùng 112 ảnh test gốc**, mỗi model dùng ngưỡng chọn trên val của chính nó. Số ảnh đoán đúng:
+
+| Model | Chấm theo nhãn gốc (112): cũ → mới | Chấm theo nhãn đã sửa (111): cũ → mới |
+|-------|---:|---:|
+| **Ensemble** (`best_model`) | 101 → 103 | 104 → 104 |
+| ResNet18 | 88 → 102 | 91 → 104 |
+| EfficientNetV2-S | 97 → 98 | 98 → 99 |
+| ConvNeXt-Tiny | 99 → 99 | 102 → 101 |
+| MobileNetV2 | 97 → 95 | 100 → 98 |
+
+- **Phần lớn mức tăng 0.902 → 0.937 của ensemble đến từ việc chấm lại đáp án**, không phải model giỏi hơn: model *cũ* chấm theo nhãn đã sửa cũng được 104 / 111. Train lại trên nhãn sạch hơn chỉ thêm 0–2 ảnh đúng, nằm trong mức nhiễu (1 ảnh ≈ 0.9 điểm %).
+- ResNet18 tăng mạnh (88 → 102), nhưng lần train cũ dừng ở epoch 2 / 8 và rất dao động; không tách được bao nhiêu là nhờ sửa nhãn, bao nhiêu là do ngẫu nhiên khi train.
+- **Ảnh selfie thẳng mặt** (nam, tóc ngắn dày, không thuộc bộ dữ liệu) trước đây bị mọi model đoán Bald. P(bald) sau khi sửa: ensemble 0.85 → 0.54 (nay ra Not bald nhưng sát ngưỡng 0.56, nên app báo *không chắc*), MobileNetV2 0.94 → 0.45, ConvNeXt-Tiny 0.79 → 0.45 (vẫn Bald vì ngưỡng 0.37), EfficientNetV2-S 0.81 → 0.74, ResNet18 0.91 → 0.83. Model bớt chắc chắn khi sai, nhưng lỗi chưa hết: cách sửa tận gốc vẫn là thêm ảnh `notbald` kiểu này.
 
 ### Benchmark
 
-Mỗi model dùng ngưỡng chọn trên val của chính nó. Thời gian là thời gian dự đoán 1 ảnh trên CPU, giống như trong app.
+Mỗi model dùng ngưỡng chọn trên val của chính nó. Thời gian là thời gian dự đoán 1 ảnh trên CPU, giống như trong app. Xếp theo val AUC.
 
 | Model | Framework | File | CPU / ảnh | Val acc | Val AUC | Test acc | Test AUC |
 |-------|-----------|-----:|----------:|--------:|--------:|---------:|---------:|
-| **Ensemble 3 model** (`best_model`) | Keras | 195 MB | 193 ms | 0.938 | **0.988** | **0.902** | **0.956** |
-| MobileNetV2 | Keras | 9 MB | 26 ms | **0.946** | 0.982 | 0.866 | 0.938 |
-| ResNet18 (Huế) | PyTorch | 43 MB | 36 ms | **0.946** | 0.978 | 0.786 | 0.907 |
-| EfficientNetV2-S | Keras | 79 MB | 91 ms | 0.902 | 0.970 | 0.866 | 0.943 |
-| ConvNeXt-Tiny | Keras | 107 MB | 159 ms | 0.902 | 0.964 | 0.884 | 0.949 |
+| **Ensemble 3 model** (`best_model`) | Keras | 195 MB | 166 ms | 0.955 | **0.988** | **0.937** | **0.986** |
+| EfficientNetV2-S | Keras | 79 MB | 78 ms | 0.920 | 0.986 | 0.892 | 0.981 |
+| ResNet18 (Huế) | PyTorch | 43 MB | 32 ms | **0.964** | 0.982 | **0.937** | 0.961 |
+| MobileNetV2 | Keras | 9 MB | 24 ms | 0.929 | 0.974 | 0.883 | 0.964 |
+| ConvNeXt-Tiny | Keras | 107 MB | 123 ms | 0.902 | 0.967 | 0.910 | 0.974 |
 
 ![Benchmark](outputs/figures/benchmark.png)
 
 **Nhận xét**
 
-- **Ensemble tốt nhất trên test** cả về accuracy lẫn AUC. Trung bình 3 backbone khác nhau làm giảm sai số của từng model riêng, điều này đã thấy từ bước cross-validation. Đổi lại, file nặng 195 MB và mỗi ảnh mất khoảng 0,2 giây.
-- **Điểm val của mọi model đều lạc quan**: từ 0.90–0.95 trên val xuống 0.79–0.90 trên test. Lý do là epoch và ngưỡng của từng model đều được chọn trên cùng ~110 ảnh val. Chỉ điểm test là khách quan.
-- **ResNet18 giảm mạnh nhất** (val 0.946 → test 0.786). Epoch tốt nhất là epoch 2 / 8, được chọn chỉ dựa vào val loss. Có thể ổn định hơn nếu train lâu hơn với learning rate nhỏ hơn, hoặc đóng băng backbone ở vài epoch đầu.
-- **MobileNetV2 là lựa chọn nhẹ**: 9 MB, khoảng 25 ms một ảnh, test accuracy 0.866.
-- Tập test chỉ có 112 ảnh, mỗi ảnh tương đương 0.9 điểm phần trăm. Chênh lệch 2–3 điểm giữa các model có thể chỉ là nhiễu.
+- **Ensemble tốt nhất trên test**: accuracy bằng ResNet18 nhưng AUC cao hơn rõ (0.986 so với 0.961), tức là xếp thứ tự ảnh tốt hơn ở mọi ngưỡng. Đổi lại, file nặng 195 MB và mỗi ảnh mất khoảng 0,17 giây.
+- **Điểm val vẫn lạc quan hơn test** với hầu hết model, vì epoch và ngưỡng đều được chọn trên cùng ~110 ảnh val. Chỉ điểm test là khách quan.
+- **ResNet18 là lựa chọn nhẹ mà vẫn đúng nhiều**: 43 MB, khoảng 30 ms một ảnh, nhưng kết quả dao động mạnh giữa hai lần train (test acc 0.786 rồi 0.937).
+- **MobileNetV2 nhẹ nhất**: 9 MB, khoảng 25 ms một ảnh, test accuracy 0.883.
+- Tập test chỉ có 111 ảnh, mỗi ảnh tương đương 0.9 điểm phần trăm. Chênh lệch 2–3 điểm giữa các model có thể chỉ là nhiễu.
 
-### Phân tích lỗi (11 / 112 ảnh test đoán sai)
+### Phân tích lỗi (7 / 111 ảnh test đoán sai)
 
 ![Ảnh đoán sai](outputs/figures/best_model_test_misclassified.png)
 
 | Loại lỗi | Số ảnh | Ví dụ |
 |----------|------:|-------|
-| **Nhãn sai, model đúng** | 3 | `notbald_0134` (hói trán rõ), `notbald_0167` (phụ nữ cạo trọc), `bald_0355` (phụ nữ tóc dài) |
-| Ảnh cận tóc thưa: ranh giới bald / notbald mơ hồ | 5 | `bald_0140`, `bald_0158`, `bald_0281`, `notbald_0098`, `notbald_0159` |
-| Sát ngưỡng | 1 | `bald_0557` (P = 0.51, ngưỡng 0.52) |
+| Ảnh cận tóc thưa: ranh giới bald / notbald mơ hồ | 3 | `bald_0281` (P = 0.52, ngưỡng 0.56), `notbald_0098`, `notbald_0159` |
 | Chân dung tóc ngắn / cạo hai bên | 2 | `bald_0094`, `notbald_0110` |
+| Chân dung thẳng mặt, tóc đen, hói phía trước | 1 | `bald_0260` (P = 0.49): mặt trái của việc model bớt dựa vào lối tắt *"tóc đen + thấy trán → bald"* |
+| Đầu trọc trơn | 1 | `notbald_0167` → nhãn đã sửa thành `bald`, model mới đoán Not bald (P = 0.43); kiểu ảnh này rất ít trong train |
 
 Các hình khác nằm trong `outputs/figures/best_model_test_*.png`: ma trận nhầm lẫn, ROC, phân bố xác suất.
 
@@ -272,7 +309,13 @@ Model phải tuân theo quy ước sau, nếu không code đánh giá và app s�
 │   │   └── visualize.py          # Vẽ biểu đồ đánh giá
 │   ├── train.py                  # Train head rồi fine-tune backbone (Keras)
 │   ├── evaluate.py               # Đánh giá 1 model, xuất báo cáo và biểu đồ
-│   └── benchmark.py              # So sánh nhiều model, quy tắc chọn model
+│   ├── benchmark.py              # So sánh nhiều model, quy tắc chọn model
+│   └── api.py                    # Backend FastAPI của web dashboard: API JSON + dự đoán ảnh
+├── web/                          # Frontend của web dashboard (HTML / CSS / JS thuần, không cần build)
+│   ├── index.html
+│   ├── css/style.css             # Màu, chữ, bố cục; màu biểu đồ cũng lấy từ đây
+│   ├── js/                       # main.js (điều hướng), try.js, results.js, data.js, charts.js, util.js
+│   └── vendor/echarts.min.js     # Thư viện biểu đồ ECharts 6.0 (Apache 2.0), để sẵn để chạy được khi không có mạng
 ├── tests/                        # Unit test (pytest)
 ├── requirements.txt              # Thư viện chính (Keras, app)
 └── requirements-torch.txt        # Thêm PyTorch + CLIP (notebook 02, src.data.screen, model .pt)
@@ -321,7 +364,8 @@ Mỗi bước chạy được bằng notebook (để xem và trình bày) **ho�
 | 2a. Train PyTorch | `02_train_resnet18.ipynb` | – |
 | 2b. Train Keras | `03_train_keras.ipynb` | xem bên dưới |
 | 3. Chọn và đánh giá | `04_evaluate.ipynb` | xem bên dưới |
-| 4. App + dashboard | – | `streamlit run app/app.py` |
+| 4. Web dashboard | – | `python -m src.api` |
+| 4. App Streamlit | – | `streamlit run app/app.py` |
 
 ```bash
 python -m pytest                                   # kiểm tra code
@@ -344,12 +388,37 @@ python -m src.evaluate --model models/best_model.keras --split test    # test: C
 python -m src.benchmark --models "models/*.keras" "models/*.pt" --test
 
 # 4. Demo
-streamlit run app/app.py
+python -m src.api                # web dashboard: mở http://localhost:8000
+streamlit run app/app.py         # hoặc app Streamlit: mở http://localhost:8501
 ```
 
 Kết quả đánh giá được lưu trong `outputs/` với tiền tố `<tên model>_<tập>_`.
 
-### App và dashboard
+### Web dashboard
+
+`python -m src.api` chạy backend FastAPI và phục vụ luôn trang web, mở `http://localhost:8000`. Không cần Node.js hay `npm`: frontend là HTML / CSS / JavaScript thuần trong `web/`, sửa xong chỉ cần tải lại trang. Lúc khởi động, server nạp sẵn `best_model` (khoảng 30 giây) để lần dự đoán đầu không phải chờ.
+
+| Trang | Nội dung |
+|-------|----------|
+| **Try a photo** | Kéo thả hoặc chọn ảnh, hoặc bấm 1 trong 10 ảnh test. Vòng quanh ảnh thể hiện P(bald), vạch nhỏ là ngưỡng. Đổi model và ngưỡng ngay trên trang |
+| **Results** | Số ảnh test đoán đúng, so sánh các model (điểm + tốc độ), ma trận nhầm lẫn, phân bố P(bald), đường ROC, đường train, so sánh backbone, các ảnh test đoán sai |
+| **Dataset** | 1114 ảnh tải về → 736 ảnh giữ lại và lý do loại, chia train / val / test, ảnh mẫu, ảnh bị CLIP loại |
+
+Mỗi biểu đồ có nút *Show numbers* để xem bảng số. Giao diện tự theo chế độ sáng / tối của máy. Tài liệu API tự sinh ở `http://localhost:8000/api/docs`.
+
+| API | Trả về |
+|-----|--------|
+| `GET /api/results` | Benchmark, kết quả test của `best_model`, so sánh backbone |
+| `GET /api/history/{model}` | Lịch sử train theo epoch |
+| `GET /api/data` | Số ảnh bị loại, chia tập, ảnh bị CLIP loại |
+| `GET /api/samples?split=test&label=bald&n=10` | Ảnh ngẫu nhiên của 1 tập |
+| `GET /api/models` | Các model dự đoán được, kèm ngưỡng |
+| `POST /api/predict` (form: `file`, `model`) | `p_bald`, `label`, `threshold` |
+| `GET /images/<filepath>?size=320` | Ảnh thu nhỏ từ `data/raw/` |
+
+Muốn máy khác cùng mạng LAN mở được (ví dụ lúc thuyết trình): `python -m src.api --host 0.0.0.0`, rồi mở `http://<IP máy bạn>:8000`.
+
+### App Streamlit
 
 `streamlit run app/app.py` mở app ở `http://localhost:8501` với 3 trang trên thanh điều hướng:
 
@@ -362,6 +431,49 @@ Kết quả đánh giá được lưu trong `outputs/` với tiền tố `<tên 
 Dashboard chỉ đọc file đã có, không chạy model. Chạy lại bước 3 thì tải lại trang để thấy số mới. Biểu đồ *Scores by model* chỉ có điểm test sau lệnh `src.benchmark ... --test`. File nào chưa có thì trang hiện lệnh để tạo file đó. Đổi giao diện sáng / tối ở menu ⋮ → *Settings*.
 
 ---
+
+### Deploy web dashboard lên Vercel
+
+Bản đang chạy: **https://bald-or-not.vercel.app**
+
+Vercel gói miễn phí không chạy được TensorFlow (function Python tối đa 500 MB, upload tối đa 100 MB), nên bản deploy dự đoán bằng **ONNX**:
+
+| Phần | Nằm ở đâu |
+|------|-----------|
+| Trang web, ảnh thu nhỏ | `public/` trên CDN của Vercel |
+| Số liệu trang Results / Dataset | JSON tính sẵn bằng chính `src/api.py` |
+| `/api/predict` | Function Python (`deploy/vercel/app.py`) + onnxruntime |
+| MobileNetV2 (9 MB) | Đi kèm function |
+| Ensemble `best_model` (201 MB), EfficientNetV2-S (81 MB), ConvNeXt-Tiny (112 MB), ResNet18 (45 MB) | Model repo Hugging Face (miễn phí), function tải model về ở lần đầu model đó được chọn (vài giây) |
+
+Trang *Try a photo* trên Vercel có đủ 5 model như khi chạy trên máy. Nạp cả 5 model, function dùng khoảng 1.1 GB RAM (Vercel cho 2 GB).
+
+`deploy/export_onnx.py` chuyển `.keras` sang `.onnx`, `deploy/export_onnx_torch.py` chuyển `resnet18.pt` sang `.onnx` (chuẩn hoá ImageNet và softmax nằm trong file ONNX, nên mọi model nhận cùng một ảnh 0–255). Cả hai kiểm tra trên toàn bộ ảnh val + test: P(bald) của ONNX lệch model gốc dưới 0.00001. (Nén int8 cho file nhỏ hơn 4 lần nhưng đổi kết luận ở 7–16 / 223 ảnh, nên không dùng.) Ảnh tải lên lớn hơn 1.5 MB được trình duyệt thu nhỏ về cạnh dài 1600 px trước khi gửi, vì Vercel chỉ nhận request tối đa 4.5 MB.
+
+```bash
+# 1. Chuyển model sang ONNX (môi trường riêng, chỉ cần khi model thay đổi)
+uv venv .venv-export --python 3.12
+uv pip install --python .venv-export/Scripts/python.exe -r deploy/requirements-export.txt
+.venv-export/Scripts/python deploy/export_onnx.py --models best_model mobilenet_v2 efficientnet_v2_s convnext_tiny
+#    ResNet18 (PyTorch) dùng môi trường khác:
+uv venv .venv-export-torch --python 3.12
+uv pip install --python .venv-export-torch/Scripts/python.exe -r deploy/requirements-export-torch.txt --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match
+.venv-export-torch/Scripts/python deploy/export_onnx_torch.py
+
+# 2. Đưa các model lớn lên model repo Hugging Face (lần đầu: tạo repo)
+hf repos create <tên-hf>/bald-or-not-model --type model --public
+hf upload <tên-hf>/bald-or-not-model deploy/onnx/best_model.onnx best_model.onnx
+hf upload <tên-hf>/bald-or-not-model deploy/onnx/efficientnet_v2_s.onnx efficientnet_v2_s.onnx
+hf upload <tên-hf>/bald-or-not-model deploy/onnx/convnext_tiny.onnx convnext_tiny.onnx
+hf upload <tên-hf>/bald-or-not-model deploy/onnx/resnet18.onnx resnet18.onnx
+
+# 3. Đóng gói và deploy (cần Node.js: npm install -g vercel, rồi vercel login)
+python deploy/build_vercel.py --model-base-url https://huggingface.co/<tên-hf>/bald-or-not-model/resolve/main
+cd deploy/vercel_build
+vercel deploy --prod
+```
+
+`build_vercel.py` báo lỗi nếu file ONNX được xuất từ một bản `.keras` / `.pt` cũ hơn model hiện tại. Chạy thử bản deploy trên máy: `cd deploy/vercel_build`, cài `requirements.txt` của thư mục đó và `uvicorn`, rồi `uvicorn app:app`.
 
 ## Làm việc nhóm
 

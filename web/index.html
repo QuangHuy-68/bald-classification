@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bald or not: hair-loss photo classifier</title>
+  <meta name="description" content="Upload a photo of a head and a small neural network says whether the person is bald. Includes the evidence: test results, training and data cleaning.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23c26a10' stroke-width='4' stroke-dasharray='58 82' transform='rotate(-90 16 16)'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%231c232b'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@300..700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="masthead">
+    <a class="wordmark" href="#/try">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" class="wm-track"/><circle cx="16" cy="16" r="13" class="wm-arc"/><circle cx="16" cy="16" r="7" class="wm-dot"/></svg>
+      Bald or not
+    </a>
+    <nav aria-label="Pages">
+      <a href="#/try" data-route="try">Try a photo</a>
+      <a href="#/results" data-route="results">Results</a>
+      <a href="#/data" data-route="data">Dataset</a>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- ============ Try a photo ============ -->
+    <section class="view" data-view="try" aria-labelledby="try-title">
+      <div class="try">
+        <div class="lens-col">
+          <div class="lens" id="lens" data-state="empty">
+            <svg class="gauge" viewBox="0 0 400 400" aria-hidden="true">
+              <circle class="gauge-track" cx="200" cy="200" r="188"/>
+              <circle class="gauge-arc" id="gauge-arc" cx="200" cy="200" r="188"/>
+              <g id="gauge-tick" class="gauge-tick"><line x1="200" y1="0" x2="200" y2="26"/></g>
+            </svg>
+            <button type="button" class="lens-window" id="lens-button" aria-describedby="lens-hint">
+              <img id="photo" alt="">
+              <span class="lens-empty" id="lens-hint">Drop a photo of a head here, or click to choose one</span>
+            </button>
+            <input type="file" id="file-input" accept="image/*,.heic,.heif" hidden>
+          </div>
+          <p class="gauge-legend" id="gauge-legend" hidden>
+            The ring fills with P(bald). The notch marks the threshold.
+          </p>
+        </div>
+
+        <div class="verdict-col">
+          <h1 id="try-title" class="verdict" aria-live="polite">
+            <span id="verdict-word">Is this head bald?</span>
+          </h1>
+          <dl class="readout" id="readout" hidden>
+            <div><dt>P(bald)</dt><dd id="p-bald">–</dd></div>
+          </dl>
+          <p class="note" id="uncertain" hidden>
+            The probability is close to the threshold, so treat this answer as uncertain.
+          </p>
+          <p class="note note-error" id="predict-error" role="alert" hidden></p>
+          <p class="intro" id="intro">
+            Upload a photo where the top of the head is visible. A model trained on about 500 web
+            photos answers in a fraction of a second. It is a class project, not a medical diagnosis.
+          </p>
+
+          <div class="controls">
+            <button type="button" class="button" id="choose">Choose a photo</button>
+            <label class="field">
+              <span>Model</span>
+              <select id="model"></select>
+            </label>
+            <label class="field field-range">
+              <span>Threshold <output id="thr-output" for="threshold"></output></span>
+              <input type="range" id="threshold" min="0.05" max="0.95" step="0.01">
+            </label>
+          </div>
+
+          <aside class="tips" aria-labelledby="tips-title">
+            <h2 id="tips-title">Which photos work</h2>
+            <p>
+              Best: the top of the head fills most of the photo, in good light.
+            </p>
+            <p>
+              Weak spot: a front-facing selfie of someone with short dark hair. Many of the bald
+              photos the model learned from show men with short dark hair and a thinning hairline,
+              so it can answer Bald for a full head of short hair. Crop to the top of the head, or
+              take the photo from above.
+            </p>
+          </aside>
+        </div>
+      </div>
+
+      <section class="examples" aria-labelledby="examples-title">
+        <h2 id="examples-title">Or try a photo from the test set</h2>
+        <p class="section-note">The model never saw these during training.</p>
+        <ul class="thumb-row" id="examples"></ul>
+      </section>
+    </section>
+
+    <!-- ============ Results ============ -->
+    <section class="view" data-view="results" aria-labelledby="results-title" hidden>
+      <header class="view-head">
+        <h1 id="results-title">Results</h1>
+        <p class="lede" id="results-lede"></p>
+        <dl class="stats" id="results-stats"></dl>
+      </header>
+      <div id="results-body"></div>
+    </section>
+
+    <!-- ============ Dataset ============ -->
+    <section class="view" data-view="data" aria-labelledby="data-title" hidden>
+      <header class="view-head">
+        <h1 id="data-title">Dataset</h1>
+        <p class="lede" id="data-lede"></p>
+      </header>
+      <div id="data-body"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Class project by Tuyền, Huế and Huy. Photos from the Kaggle hair-loss dataset. Not a medical diagnosis.</p>
+  </footer>
+
+  <script src="vendor/echarts.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

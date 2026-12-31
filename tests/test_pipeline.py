@@ -8,7 +8,7 @@ from PIL import Image
 
 tf = pytest.importorskip("tensorflow")
 
-from src.benchmark import RANK_BY, expand_models, run_benchmark  # noqa: E402
+from src.benchmark import RANK_BY, expand_models, promote_best, run_benchmark  # noqa: E402
 from src.data.dataset import IMG_SIZE  # noqa: E402
 from src.evaluate import evaluate_model  # noqa: E402
 from src.utils.metrics import load_threshold  # noqa: E402
@@ -73,6 +73,22 @@ def test_run_benchmark_ranks_by_validation(tiny_project, tmp_path):
     assert {"test_acc", "test_auc", "ms_per_image", "framework"} <= set(df.columns)
     assert (out / "reports" / "benchmark.csv").exists()
     assert not (tmp_path / "good.threshold.json").exists()   # benchmark không ghi ngưỡng
+
+
+def test_promote_best_copies_model_and_threshold(tiny_project, tmp_path):
+    raw, splits, out = tiny_project
+    good = brightness_model(tmp_path / "good.keras")
+    bad = brightness_model(tmp_path / "bad.keras", sign=-1.0)
+    (tmp_path / "best_model.pt").write_text("old")            # best_model cũ khác định dạng
+
+    df = run_benchmark([bad, good], raw_dir=raw, splits_dir=splits, out_dir=out,
+                       latency_images=2, save_thresholds=True)
+    best = promote_best(df, [bad, good])
+
+    assert best == tmp_path / "best_model.keras"
+    assert best.read_bytes() == good.read_bytes()
+    assert not (tmp_path / "best_model.pt").exists()
+    assert load_threshold(best) == load_threshold(good) == df["threshold"].iloc[0]
 
 
 def test_expand_models_handles_wildcards(tmp_path):

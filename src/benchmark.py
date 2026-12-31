@@ -7,11 +7,13 @@ Với mỗi model:
 
 Model được chọn theo điểm VAL. Cột test chỉ để báo cáo, không dùng để chọn
 (nếu chọn model theo test thì điểm test không còn khách quan).
-Mặc định không ghi file ngưỡng cạnh model (notebook 04 bật save_thresholds=True).
 
 Chạy từ thư mục gốc dự án:
     python -m src.benchmark --models models/*.keras models/*.pt
+        -> lưu ngưỡng chọn trên val cạnh từng model và copy model đứng đầu thành
+           models/best_model.<đuôi> (kèm ngưỡng), giống notebook 04
     python -m src.benchmark --models models/*.keras models/*.pt --test   # báo cáo cuối cùng
+        -> chỉ thêm cột test, không ghi ngưỡng, không đổi best_model
 
 Kết quả:
     outputs/reports/benchmark.csv
@@ -19,6 +21,7 @@ Kết quả:
 """
 import argparse
 import glob
+import shutil
 import time
 from pathlib import Path
 
@@ -28,6 +31,7 @@ from matplotlib.figure import Figure
 
 from src.data.dataset import RAW_DIR, SPLITS_DIR, load_split
 from src.models.predictor import load_predictor, release
+from src.utils.metrics import threshold_file
 from src.utils.metrics import compute_metrics, find_best_threshold, save_threshold
 
 # Màu theo thứ tự cố định (slot 1 = val, slot 2 = test)
@@ -162,6 +166,21 @@ def run_benchmark(models, test=False, raw_dir=RAW_DIR, splits_dir=SPLITS_DIR, ou
     return df
 
 
+def promote_best(df, paths):
+    """Copy model đứng đầu bảng (theo val) thành best_model.<đuôi> cùng thư mục, kèm ngưỡng.
+
+    Xoá best_model.* cũ trước (có thể khác định dạng). Trả về đường dẫn best_model mới.
+    """
+    chosen = next(Path(p) for p in paths if Path(p).name == df["file"].iloc[0])
+    for old in chosen.parent.glob("best_model.*"):
+        old.unlink()
+    best = chosen.with_name(f"best_model{chosen.suffix}")
+    shutil.copyfile(chosen, best)
+    if threshold_file(chosen).exists():
+        shutil.copyfile(threshold_file(chosen), threshold_file(best))
+    return best
+
+
 def expand_models(patterns):
     """Mở rộng mẫu như models/*.keras (PowerShell không tự làm), bỏ best_model.* (bản sao)."""
     paths = []
@@ -175,14 +194,17 @@ def expand_models(patterns):
 
 def main():
     args = parse_args()
-    df = run_benchmark(expand_models(args.models), args.test, args.raw_dir, args.splits_dir, args.out_dir,
-                       args.latency_images)
+    paths = expand_models(args.models)
+    df = run_benchmark(paths, args.test, args.raw_dir, args.splits_dir, args.out_dir,
+                       args.latency_images, save_thresholds=not args.test)
     cols = ["model", "framework", "params_M", "size_mb", "ms_per_image", "threshold",
             "val_acc", "val_bacc", "val_auc"]
     if args.test:
         cols += ["test_acc", "test_bacc", "test_f1", "test_auc"]
     print("\n" + df[cols].round(3).to_string(index=False))
     print(f"\nModel được chọn (theo {' > '.join(RANK_BY)}): {df['file'].iloc[0]}")
+    if not args.test:
+        print(f"Đã copy thành {promote_best(df, paths)} (kèm ngưỡng)")
 
 
 if __name__ == "__main__":
